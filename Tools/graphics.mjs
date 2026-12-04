@@ -1,4 +1,4 @@
-import { syncProfile } from './profil-koprusu.mjs';
+import { syncProfile } from './profile-bridge.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -8,8 +8,7 @@ import { createInterface } from 'node:readline/promises';
 const limits = {
   PLANAR_WATER_REFLECTION_QUALITY: 2,
   SCREENSPACE_WATER_REFLECTION_QUALITY: 2,
-  DEPTH_OF_FIELD_MODE: 0,
-  DEPTH_OF_FIELD: 0
+  DEPTH_OF_FIELD_MODE: 0
 };
 
 function readValues(text) {
@@ -43,7 +42,7 @@ function requireClosedGame() {
 }
 
 async function editFPS(file, initial, current, requested) {
-  const backup = path.join(path.dirname(file), 'EsoTrMax-FPS-yedek.txt');
+  const backup = path.join(path.dirname(file), 'EsoTrMax-FPS-backup.txt');
   if (requested === undefined) {
     const prompt = createInterface({ input: process.stdin, output: process.stdout });
     try {
@@ -84,10 +83,10 @@ async function editFPS(file, initial, current, requested) {
 
 async function run(action, dir, requested) {
   if (!['kontrol', 'uygula', 'geri-al', 'fps'].includes(action) || !dir) {
-    throw Error('Kullanım: node grafik.mjs <kontrol|uygula|geri-al|fps> "<live klasörü>" [FPS|G]');
+    throw Error('Kullanım: node graphics.mjs <kontrol|uygula|geri-al|fps> "<live klasörü>" [FPS|G]');
   }
   const file = path.join(dir, 'UserSettings.txt');
-  const backup = path.join(dir, 'EsoTrMax-grafik-yedek.json');
+  const backup = path.join(dir, 'EsoTrMax-graphics-backup.json');
   const initial = fs.readFileSync(file);
   // A byte-preserving view lets unrelated settings keep their original encoding.
   let text = initial.toString('latin1');
@@ -124,7 +123,7 @@ async function run(action, dir, requested) {
   }
   const root = path.join(dir, 'AddOns');
   const manifest = path.join(root, 'EsoTrMax', 'EsoTrMax.addon');
-  if (fs.existsSync(manifest) && fs.readFileSync(manifest, 'utf8').includes('modules/GrafikKoprusu.lua')) {
+  if (fs.existsSync(manifest) && fs.readFileSync(manifest, 'utf8').includes('DesktopProfile.lua')) {
     if (action === 'geri-al' || fs.existsSync(backup)) syncProfile(root, action === 'uygula' ? original : null);
   }
   if (existing && action === 'geri-al') fs.unlinkSync(backup);

@@ -3,8 +3,8 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 const marker = '-- EsoTrMax desktop graphics profile\n';
-const modulePath = 'EsoTrMax/modules/GrafikKoprusu.lua';
-const keys = ['PLANAR_WATER_REFLECTION_QUALITY', 'SCREENSPACE_WATER_REFLECTION_QUALITY', 'DEPTH_OF_FIELD_MODE', 'DEPTH_OF_FIELD'];
+const modulePath = 'EsoTrMax/DesktopProfile.lua';
+const keys = ['PLANAR_WATER_REFLECTION_QUALITY', 'SCREENSPACE_WATER_REFLECTION_QUALITY', 'DEPTH_OF_FIELD_MODE'];
 
 function existsAndOwned(file) {
   if (!fs.existsSync(file)) return false;
@@ -23,7 +23,7 @@ export function syncProfile(root, original) {
     });
     data = '{ ' + fields.join(', ') + ' }';
   }
-  const text = marker + 'EsoTrMaxMasaustuProfili = { token = "' + randomUUID() + '", original = ' + data + ' }\n';
+  const text = marker + 'EsoTrMaxDesktopProfile = { token = "' + randomUUID() + '", original = ' + data + ' }\n';
   const temp = file + '.' + randomUUID() + '.tmp';
   try {
     fs.writeFileSync(temp, text, { flag: 'wx' });
@@ -31,15 +31,4 @@ export function syncProfile(root, original) {
   } finally {
     if (fs.existsSync(temp)) fs.unlinkSync(temp);
   }
-}
-
-export function initializeProfile(root) {
-  if (existsAndOwned(path.join(root, modulePath))) return;
-  const backup = path.join(root, '..', 'EsoTrMax-grafik-yedek.json');
-  syncProfile(root, fs.existsSync(backup) ? JSON.parse(fs.readFileSync(backup, 'utf8')) : null);
-}
-
-export function removeProfileModule(root) {
-  const file = path.join(root, modulePath);
-  if (existsAndOwned(file)) fs.unlinkSync(file);
 }

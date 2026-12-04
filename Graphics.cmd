@@ -21,7 +21,7 @@ if errorlevel 4 (
 ) else (
   set "MAX_PATCH_ACTION=kontrol"
 )
-powershell.exe -NoProfile -NonInteractive -Command "$p = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Elder Scrolls Online\live'; & node.exe '.\grafik.mjs' $env:MAX_PATCH_ACTION $p; exit $LASTEXITCODE"
+powershell.exe -NoProfile -NonInteractive -Command "$p = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Elder Scrolls Online\live'; & node.exe '.\Tools\graphics.mjs' $env:MAX_PATCH_ACTION $p; exit $LASTEXITCODE"
 set "MAX_PATCH_EXIT=%ERRORLEVEL%"
 popd
 pause

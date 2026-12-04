@@ -1,44 +1,53 @@
 # EsoTrMax
 
-EsoTrMax, **The Elder Scrolls Online’ın Windows sürümü** için hazırlanmış bir Türkçe görev, diyalog ve arayüz düzenlemesidir. Oyun içindeki aynı panelden grafik profilini seçebilir, ön plan FPS sınırını değiştirebilir ve iki profilin performansını kendi bilgisayarında karşılaştırabilirsin.
+The Elder Scrolls Online’ın Windows sürümünde Türkçe görev diyalogları, oyun içi grafik profilleri ve FPS karşılaştırması.
 
-**[EsoTrMax 1.0.0 kurulum ZIP’ini indir](https://github.com/szrurer/EsoTrMax/releases/download/v1.0.0/EsoTrMax-1.0.0-Windows.zip)**
+**[2.0.0 Önizleme 2 · Windows ZIP’ini indir](https://github.com/szrurer/EsoTrMax/releases/download/v2.0.0-preview.2/EsoTrMax-2.0.0-preview.2-Windows.zip)** · [Kararlı sürüm 1.0.0](https://github.com/szrurer/EsoTrMax/releases/tag/v1.0.0)
 
-## Kurulum
+## Çeviride neler değişti?
 
-1. **ESO’yu kapat.** Bilgisayarında Node.js 20 veya daha yeni bir sürüm bulunmalı. [Node.js indirme sayfası](https://nodejs.org/en/download)
-2. **ESOTR 1.0.7** temel Türkçe yamasını kendi sayfasından indirip kur. Zaten bu sürümü kullanıyorsan doğrudan sonraki adıma geç. EsoTrMax herkese açık paketindeki düzeltmeleri bu dosyalara yerel olarak uygular. [Temel Türkçe yama](https://www.esoui.com/downloads/info4417-Trkeeviri-ESOTR.html)
-3. Yukarıdaki **EsoTrMax ZIP’ini bir klasöre çıkar**. İçindeki **Kur.cmd** dosyasını aç ve **K** tuşuna bas. Kurucu Windows Belgeler klasöründeki `Elder Scrolls Online\live` yolunu bulur. Belgeler OneDrive’a taşınmışsa Windows’un bildirdiği yolu kullanır.
-4. ESO’yu aç. Karakter seçme ekranında **Eklentiler → EsoTrMax** etkin olsun. Karakterine girdikten sonra **Esc → Ayarlar → Eklentiler → EsoTrMax** menüsünü aç. Oyun İngilizce açılırsa sohbete `/tr` yaz.
+Ana görevde Sai Sahan’ın Azap Salonları’ndaki tutsaklığı, Kılıçlar Vadisi’nde Kasura’yla buluşma, Sancre Tor ve son fedakârlık sahnelerine öncelik verdik. Oyuncunun sorularını ve karakterlerin yanıtlarını birlikte düzenledik. Örneğin Sai’nin eski çevirideki “Asla vasiyetimi kırmadı” sözü artık “İrademi kıramadı ama içimde… bir şey kırdı.”
 
-Kurucu dil dosyalarını doğrular, değişecek dosyaları yedekler ve eski Türkçe eklentisini devre dışı bırakır. Önceki yerel sürümün kayıtlı ayarları varsa ilk kurulumda aktarılır. Ayar menüsü için LibAddonMenu-2.0 pakete dahildir; bilgisayarında kuruluysa mevcut sürüm kullanılır.
+Bu turda 174 ek oyun kaydı çevrildi veya elden geçirildi. Paket, 1.079.358 kayıtta EsoTR 1.0.7’den gelen metni, 767 kayıtta EsoTrMax düzenlemesini kullanır. Birden fazla görev aşamasında kullanılan aynı diyalog ayrı kayıtlarda bulunabilir. İngilizce kaynaktan gelen 114.182 kayda özel adlar ve teknik etiketler de dahildir. Oyun ve giriş arayüzlerinde EsoTR’den 15.906 satır ve editör sözlüğünden 1.070 satır kullanılır. Test için kullanılan İngilizce veri API 101051 dönemine aittir.
+
+## Kurulum ve yükseltme
+
+1. Oyunu kapat. Windows bilgisayarına **Node.js 20 veya üzerini** kur. [Node.js](https://nodejs.org/en/download)
+2. **EsoTR 1.0.7** temel çevirisi gerekir. Yeni kurulumda önce bu sürümü kur. EsoTrMax 1.0.0 kullanıyorsan önizleme kurucusu önceki kurulum yedeklerinde özgün dil dosyalarını da arar. [EsoTR indirme sayfası](https://www.esoui.com/downloads/info4417-Trkeeviri-ESOTR.html)
+3. Yukarıdaki **Windows ZIP’ini** bir klasöre çıkar. **Install.cmd** dosyasını aç ve **K** tuşuna bas. Kurucu dil dosyalarını bilgisayarında oluşturur, sonuçlarını SHA-256 ile doğrular ve değiştireceği dosyaların yedeğini alır.
+4. Karakter seçiminde **Eklentiler → EsoTrMax** seçili olsun. Eski **EsoTR** eklentisi de listede etkin görünüyorsa işaretini kaldır. Karakterine girdikten sonra sohbetten **/tr** ile Türkçeye geç.
+5. **Esc → Ayarlar → EsoTrMax** yoluyla veya sohbetten **/esomax** yazarak ayarları aç. 2.0’ın menüsü oyunun kendi arayüzünü kullanır.
+
+Etkin bir 1.0.0 grafik profilin varsa yükseltmeden önce eski sürümün ayarlarından profili **Kapalı** konumuna getir. 2.0’da grafik tercihlerini yeniden seçebilirsin.
+
+### Temel dosya bulunamazsa
+
+Özgün EsoTR 1.0.7 paketini ayrı bir klasöre çıkar. Aşağıdaki komutta son klasör doğrudan `gamedata` ve `EsoUI` klasörlerini içermeli. Ortadaki yolu kendi oyun belgelerindeki `live` klasörüne göre düzenle. Belgeler klasörün OneDrive’a taşınmışsa **Install.cmd** bunu Windows’tan öğrenir.
+
+```powershell
+node .\Tools\install.mjs install "D:\ESO\live" "D:\Inputs\EsoTR-1.0.7\AddOns"
+```
 
 ## Oyun içinde kullanım
 
-- **Dil ve yazı boyutu.** `/tr` Türkçeye, `/en` İngilizceye geçer. Örneğin `/kitap 4` kitap yazı boyutunu 4 olarak ayarlar. Kabul edilen aralık 0–12’dir.
-- **Grafik profili.** **Grafik → Grafik profili** altında **1080p**, **1440p** veya **Kapalı** seç. 1080p profili düzlemsel su yansımalarını kapatır ve ekran alanı yansımalarını en fazla Düşük seviyesine indirir. 1440p her iki yansımayı en fazla Orta seviyesinde tutar. İkisi de alan derinliğini kapatır. Ekran çözünürlüğünü mevcut ayarında kullanmaya devam edersin. **Kapalı** önceki grafik ayarlarını geri getirir.
-- **FPS sınırı.** **Grafik → Ön plan FPS sınırı** kutusuna örneğin `144` yazıp kutunun dışına tıkla. Bu değer, oyun ön plandayken uygulanacak üst sınırdır.
-- **FPS karşılaştırması.** Bir sahne seç, **Grafik → FPS karşılaştır** düğmesine bas ve menüyü kapat. Yaklaşık 36 saniye aynı yerde durup aynı yöne bak. Eklenti her profil için 3 saniye bekler ve 15 saniye boyunca kareleri sayar. İki ortalamayı, FPS farkını ve yüzde farkını sohbette ve ayar panelinde gösterir. Testin sonunda ilk görüntü ayarlarını geri yükler. Menüyü ölçüm sırasında yeniden açarsan test iptal olur. İki profil de FPS sınırına ulaşıyorsa sonuçlar birbirine yakın çıkabilir.
+- **Dil ve kitaplar.** **/tr** Türkçe, **/en** İngilizce. **/kitap 4** kitap yazısını dört kademe büyütür. Aralık 0–12’dir.
+- **Grafik profili.** **1080p** ve **1440p** profilleri yansıma kalitesi ve alan derinliğini ayarlar. Ekran çözünürlüğünü oyun ayarlarından seçebilirsin. **Kapalı** önceki grafik değerlerini geri getirir.
+- **FPS sınırı.** Ayar panelindeki FPS alanına örneğin **144** yaz ve **FPS kaydet** düğmesine bas. Bu değer oyun ön plandayken kullanılacak üst sınırdır.
+- **FPS karşılaştırması.** Düğmeye basıp menüden çık. Yaklaşık 36 saniye aynı sahnede aynı yöne bak. Araç iki grafik profilini sırayla ölçer, ortalamaları ve farkı gösterir, ardından ilk ayarları geri yükler. Oyunun çözünürlüğü ölçüm boyunca aynı kalır.
+- **Masaüstü ayarları.** Oyun kapalıyken **Graphics.cmd** ile masaüstü grafik profilini ve FPS sınırını yönetebilirsin.
 
-## Geri alma ve sorun giderme
+## Geri alma
 
-- **Son kurulumu geri almak için** oyunu kapat, **Kur.cmd** dosyasını aç ve **G** tuşuna bas. Kurucu önceki dosyaları `live\EsoTrMax-yedekler` klasöründe tutar.
-- **Ayar paneli görünmüyorsa** karakter seçme ekranından **EsoTrMax** ve **LibAddonMenu-2.0** eklentilerinin etkin olduğunu kontrol et.
-- **Temel dosya uyuşmazlığı** bildirilirse hata mesajındaki dosya yoluna ve ESOTR sürümüne bak. Kurucu ESOTR **1.0.7** dosyalarını veya tanınan özgün yedeklerini bekler.
-- **Farklı bir live klasörü** kullanıyorsan ZIP’i çıkardığın klasörde terminal aç ve aşağıdaki örnekteki yolu değiştir.
+Grafik ayarlarını da sıfırlamak istiyorsan önce oyun içi profili **Kapalı** konumuna getir. İngilizce kuruluma döneceksen oyunda **/en** kullan. Ardından oyunu kapatıp **Install.cmd → G** seç. Dosyalar `live/EsoTrMax-Backups` altındaki son kurulum yedeğinden geri yüklenir.
+
+## Çevirileri düzenleme
+
+Görev ve diyalog düzenlemeleri **Source/story.json**, arayüz düzenlemeleri **Source/interface.json** içindedir. İngilizce kaynaklar ve özgün EsoTR 1.0.7 yerelde mevcutsa aşağıdaki komutlar dil dosyalarını ve kurucunun kullandığı fark verisini yeniden üretir.
 
 ```powershell
-node .\kur.mjs kur "D:\ESO\live"
-node .\kur.mjs geri-al "D:\ESO\live"
+node Tools/build-language.mjs "D:/Inputs/en.lang" "D:/Inputs/en_client.lua" "D:/Inputs/en_pregame.lua" "D:/Inputs/EsoTR-1.0.7/AddOns"
+node Tools/build-overlay.mjs "D:/Inputs/EsoTR-1.0.7/AddOns"
+node Tools/build-index.mjs
 ```
 
-Oyun kapalıyken masaüstünden 1440p profilini ve FPS sınırını yönetmek için **Grafik.cmd** dosyasını kullanabilirsin.
-
-## Uyumluluk ve katkılar
-
-1.0.0 sürümünün eklenti bildiriminde ESO API 101050 ve 101051 tanımlıdır. Kurulum, geri alma, profil geçişleri ve FPS hesaplaması yerel testlerle doğrulandı. Belirli bir donanım için FPS kazancı ölçülmedi.
-
-Temel Türkçe çeviri ESOTR projesine, temel eklenti XANTOS-TR ve BALGAMOV’a aittir. EsoTrMax bağımsız bir topluluk düzenlemesidir. [Katkılar](KATKILAR.txt) · [LibAddonMenu lisansı](AddOns/LibAddonMenu-2.0/LICENSE)
-
-Sorun bildirirken ESO ve EsoTrMax sürümünü, yaptığın işlemi ve varsa hata metnini paylaşabilirsin. [Sorun bildir](https://github.com/szrurer/EsoTrMax/issues)
-
+Temel Türkçe çeviri **EsoTR** ekibine aittir. Önceki EsoTR eklentisinin yazarları XANTOS-TR ve BALGAMOV’dur. EsoTrMax bir topluluk çalışmasıdır. The Elder Scrolls Online ve oyun metinleri ilgili hak sahiplerine aittir. Canlı oyunda bir diyalog veya arayüz hatası görürsen görev adını, karakteri ve ekran görüntüsünü paylaşabilirsin. [Sorun bildir](https://github.com/szrurer/EsoTrMax/issues)
