@@ -1,11 +1,11 @@
 {
   "AddOns/EsoTrMax/Core.lua": "bbdc37c35103a2795b0e905fc5cad41197d89c21bf141b9effef474e0595d08e",
   "AddOns/EsoTrMax/DesktopProfile.lua": "4217552657f77ec52a444da0cee52ce4dc180dbddd6e57af91f7100c6a6d8576",
-  "AddOns/EsoTrMax/EsoTrMax.addon": "c2007ba926fb449bb9b91780c07aac6f186106dc4a87908ce4ae1e04a77bc671",
+  "AddOns/EsoTrMax/EsoTrMax.addon": "9589ac056af52d6ed692be8409cdb7fd6c56c0b61795589db0594462d07d375d",
   "AddOns/EsoTrMax/Graphics.lua": "392771935a50c93bf0043fd9842d37b3e1194534ebed24100b25b3a44afd01b8",
   "AddOns/EsoTrMax/Resolution.lua": "e3c64903ffc5595f2c1a5604e9cda20c91d5bc0ba0169ebb75ba7c885aea0851",
   "AddOns/EsoTrMax/Settings.lua": "059604d255b3080d5b11579284d96025bc6c6d33c24a502b7ff1c5b85e79bcab",
   "AddOns/EsoUI/lang/tr_client.str": "8b47076ba7651eccfe81dbebdb3731f6f4465a0bb28819709066a9bcc991aa7d",
   "AddOns/EsoUI/lang/tr_pregame.str": "1cb0d8b3e0c9470b38c8ab29b1999ea45dc437ae9d92898e411b2f9991f3cc4f",
-  "AddOns/gamedata/lang/tr.lang": "317ca15e46f80b577000b502c57ece3ea8259522f6af4d131c5fce76276a6b0d"
+  "AddOns/gamedata/lang/tr.lang": "b5989e5229c01edc9890fe4bd2591379b4c2532f70e8703df366d8ebc79daf14"
 }
