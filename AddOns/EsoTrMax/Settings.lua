@@ -29,14 +29,14 @@ end
 function app.Refresh()
     if not panel or panel:IsHidden() then return end
     local p = app.GetProfile()
-    profileLabel:SetText("Grafik profili: " .. (p == "off" and "Kapalı" or p))
+    profileLabel:SetText("Grafik profili: " .. (p == "off" and "Kapalı" or p == "1440pQuality" and "1440p Kalite" or p))
     resultLabel:SetText(app.Result())
     if not fpsBox:HasFocus() then fpsBox:SetText(app.GetFPS()) end
 end
 
 local function create()
     panel = wm:CreateTopLevelWindow("EsoTrMaxSettings")
-    panel:SetDimensions(600, 456)
+    panel:SetDimensions(600, 510)
     panel:SetAnchor(CENTER, GuiRoot, CENTER, 0, 0)
     panel:SetDrawTier(DT_HIGH)
     panel:SetMouseEnabled(true)
@@ -52,38 +52,44 @@ local function create()
         if inMenu then SCENE_MANAGER:ShowBaseScene() end
     end)
     profileLabel = label(panel, 24, 72, "ZoFontWinH4", 530)
-    local modes = { { "Kapalı", "off" }, { "1080p", "1080p" }, { "1440p", "1440p" } }
+    local modes = { { "Kapalı", "off" }, { "1080p", "1080p" }, { "1440p", "1440p" }, { "1440p Kalite", "1440pQuality" } }
     for i, mode in ipairs(modes) do
         local value = mode[2]
-        button(panel, 24 + (i-1)*155, 110, 145, mode[1], function()
-            if not app.Busy() then app.SetProfile(value); app.Refresh() end
+        button(panel, 24 + (i-1)*140, 110, 134, mode[1], function()
+            if not app.Busy() and not app.ResolutionBusy() then app.SetProfile(value); app.Refresh() end
         end)
     end
     label(panel, 24, 168, "ZoFontGame", 230):SetText("Ön plan FPS sınırı")
-    local field = wm:CreateControl(nil, panel, CT_BACKDROP)
+    local field = wm:CreateControlFromVirtual(nil, panel, "ZO_EditBackdrop")
     field:SetAnchor(TOPLEFT, panel, TOPLEFT, 250, 160)
     field:SetDimensions(100, 36)
-    field:SetCenterColor(0.12, 0.14, 0.16, 1)
-    fpsBox = wm:CreateControl(nil, panel, CT_EDITBOX)
-    fpsBox:SetAnchorFill(field)
+    fpsBox = wm:CreateControlFromVirtual(nil, field, "ZO_DefaultEditForBackdrop")
+    fpsBox:ClearAnchors()
+    fpsBox:SetAnchor(TOPLEFT, field, TOPLEFT, 4, 2)
+    fpsBox:SetAnchor(BOTTOMRIGHT, field, BOTTOMRIGHT, -4, -2)
     fpsBox:SetFont("ZoFontGame")
     fpsBox:SetMouseEnabled(true)
     fpsBox:SetTextType(TEXT_TYPE_NUMERIC_UNSIGNED_INT)
     fpsBox:SetMaxInputChars(8)
     local function saveFPS()
-        if not app.Busy() then app.SetFPS(fpsBox:GetText()) end
-        fpsBox:LoseFocus()
-        app.Refresh()
+        if app.SetFPS(fpsBox:GetText()) then
+            fpsBox:LoseFocus()
+            app.Refresh()
+        end
     end
     fpsBox:SetHandler("OnEnter", saveFPS)
     button(panel, 368, 160, 154, "FPS kaydet", saveFPS)
     button(panel, 24, 214, 218, "FPS karşılaştır", function()
+        if app.ResolutionBusy() then return end
         app.Compare()
         if not fromMenu then close() end
     end)
     resultLabel = label(panel, 24, 263, "ZoFontGame", 550)
-    button(panel, 24, 399, 130, "Türkçe", function() app.Language("tr") end)
-    button(panel, 164, 399, 130, "English", function() app.Language("en") end)
+    label(panel, 24, 391, "ZoFontGame", 180):SetText("Tam ekran çözünürlüğü")
+    button(panel, 205, 382, 170, "2K (2560×1440)", function() app.SetResolution(2560, 1440) end)
+    button(panel, 382, 382, 190, "4K (3840×2160)", function() app.SetResolution(3840, 2160) end)
+    button(panel, 24, 446, 130, "Türkçe", function() app.Language("tr") end)
+    button(panel, 164, 446, 130, "English", function() app.Language("en") end)
 end
 
 app.PanelVisible = function() return panel and not panel:IsHidden() end

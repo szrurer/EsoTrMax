@@ -1,6 +1,6 @@
 local profileSettings = {
-    { key = "PLANAR_WATER_REFLECTION_QUALITY", label = "Düzlemsel su yansımaları", id = GRAPHICS_SETTING_PLANAR_WATER_REFLECTION_QUALITY, limit1080 = PLANAR_WATER_REFLECTION_QUALITY_OFF or 0, limit = PLANAR_WATER_REFLECTION_QUALITY_MEDIUM or 2 },
-    { key = "SCREENSPACE_WATER_REFLECTION_QUALITY", label = "Ekran alanı su yansımaları", id = GRAPHICS_SETTING_SCREENSPACE_WATER_REFLECTION_QUALITY, limit1080 = SCREENSPACE_WATER_REFLECTION_QUALITY_LOW or 1, limit = SCREENSPACE_WATER_REFLECTION_QUALITY_MEDIUM or 2 },
+    { key = "PLANAR_WATER_REFLECTION_QUALITY", label = "Düzlemsel su yansımaları", id = GRAPHICS_SETTING_PLANAR_WATER_REFLECTION_QUALITY, limit1080 = PLANAR_WATER_REFLECTION_QUALITY_OFF or 0, limit = PLANAR_WATER_REFLECTION_QUALITY_MEDIUM or 2, quality = PLANAR_WATER_REFLECTION_QUALITY_HIGH or 3 },
+    { key = "SCREENSPACE_WATER_REFLECTION_QUALITY", label = "Ekran alanı su yansımaları", id = GRAPHICS_SETTING_SCREENSPACE_WATER_REFLECTION_QUALITY, limit1080 = SCREENSPACE_WATER_REFLECTION_QUALITY_LOW or 1, limit = SCREENSPACE_WATER_REFLECTION_QUALITY_MEDIUM or 2, quality = SCREENSPACE_WATER_REFLECTION_QUALITY_ULTRA or 4 },
     { key = "DEPTH_OF_FIELD_MODE", label = "Alan derinliği", id = GRAPHICS_SETTING_DEPTH_OF_FIELD_MODE, limit1080 = DEPTH_OF_FIELD_MODE_OFF or 0, limit = DEPTH_OF_FIELD_MODE_OFF or 0 },
 }
 
@@ -74,14 +74,15 @@ local function CurrentProfile()
     return state.profile or "1440p"
 end
 
-local function ProfileLimit(setting, profile)
-    if profile == "1080p" then return setting.limit1080 end
-    return setting.limit
+local function ProfileTarget(setting, profile, baseline)
+    if profile == "1440pQuality" then return math.max(baseline, setting.quality or baseline) end
+    if profile == "off" then return baseline end
+    return math.min(baseline, profile == "1080p" and setting.limit1080 or setting.limit)
 end
 
 local function ProfileBaseline(state, oldProfile, setting, current)
     local original = state.original and state.original[setting.key]
-    if original ~= nil and (current == math.min(original, ProfileLimit(setting, oldProfile))
+    if original ~= nil and (current == ProfileTarget(setting, oldProfile, original)
             or (state.alternate and current == state.alternate[setting.key])) then
         return original
     end
@@ -90,7 +91,7 @@ end
 
 local function SetGraphicsProfile(profile)
     if profileBusy or ProfileState().benchRestore then return end
-    if profile ~= "off" and profile ~= "1080p" and profile ~= "1440p" then return end
+    if profile ~= "off" and profile ~= "1080p" and profile ~= "1440p" and profile ~= "1440pQuality" then return end
     local state = ProfileState()
     local oldProfile = CurrentProfile()
     if profile == oldProfile and not state.alternate then return end
@@ -104,8 +105,7 @@ local function SetGraphicsProfile(profile)
         end
         local baseline = ProfileBaseline(state, oldProfile, s, value)
         snapshot[s.key] = baseline
-        local target = baseline
-        if profile ~= "off" then target = math.min(baseline, ProfileLimit(s, profile)) end
+        local target = ProfileTarget(s, profile, baseline)
         if value ~= target then
             changes[#changes + 1] = { setting = s, before = value, target = target }
             alternate[s.key] = value
@@ -220,8 +220,8 @@ local function BeginBenchPhase(run, profile)
             if value == nil then FinishBenchmark(s.label .. " okunamadı."); return end
             snapshot[s.key] = value
             local baseline = ProfileBaseline(state, old, s, value)
-            local a = math.min(baseline, ProfileLimit(s, "1080p"))
-            local b = math.min(baseline, ProfileLimit(s, "1440p"))
+            local a = ProfileTarget(s, "1080p", baseline)
+            local b = ProfileTarget(s, "1440p", baseline)
             run.targets["1080p"][s.key], run.targets["1440p"][s.key] = a, b
             if a ~= b then run.result.identical = false end
         end

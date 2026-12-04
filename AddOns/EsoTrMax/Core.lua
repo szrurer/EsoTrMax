@@ -12,14 +12,20 @@ function app.GetFPS()
 end
 
 function app.SetFPS(input)
+    if app.Busy() then app.Say("Grafik işlemi sürüyor. Bittikten sonra tekrar dene."); return end
     local fps = tonumber(tostring(input):match("^%s*(%d+)%s*$"))
     if not fps or fps < 1 then app.Say("Pozitif bir tam sayı gir."); return end
     local interval = string.format("%.8f", 1 / fps)
     if tonumber(interval) <= 0 or math.floor(1 / tonumber(interval) + 0.5) ~= fps then
         app.Say("Bu sınır oyun ayarına kaydedilemiyor."); return
     end
-    SetCVar("MinFrameTime.2", interval)
-    if app.GetFPS() ~= tostring(fps) then app.Say("Oyun FPS sınırını uygulayamadı.") end
+    local ok = pcall(SetCVar, "MinFrameTime.2", interval)
+    local current = app.GetFPS()
+    if ok and current == tostring(fps) then
+        app.Say("Ön plan FPS sınırı: " .. current)
+        return true
+    end
+    app.Say("İstenen sınır: " .. fps .. " FPS. Oyunun bildirdiği sınır: " .. (current ~= "" and current or "bilinmiyor") .. ".")
 end
 
 function app.Language(code)
@@ -56,6 +62,14 @@ EVENT_MANAGER:RegisterForEvent("EsoTrMaxStartup", EVENT_ADD_ON_LOADED, function(
     SLASH_COMMANDS["/en"] = function() app.Language("en") end
     SLASH_COMMANDS["/kitap"] = app.BookSize
     SLASH_COMMANDS["/esomax"] = app.Open
+    SLASH_COMMANDS["/esomaxfps"] = function(input)
+        if not input or input:match("^%s*$") then
+            local current = app.GetFPS()
+            app.Say("Ön plan FPS sınırı: " .. (current ~= "" and current or "bilinmiyor") .. ". Değiştirmek için örnek: /esomaxfps 144")
+        elseif app.SetFPS(input) then
+            app.Refresh()
+        end
+    end
     app.RegisterSettings()
     app.Recover()
 end)

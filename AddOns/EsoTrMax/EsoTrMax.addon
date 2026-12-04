@@ -1,6 +1,6 @@
 ## Title: EsoTrMax
 ## Author: szrurer
-## Version: 2.0.0-preview.4
+## Version: 2.0.0-preview.5
 ## APIVersion: 101050 101051
 ## Description: Türkçe görev ve arayüz çevirileri, grafik profilleri ve FPS karşılaştırması.
 ## SavedVariables: EsoTrMaxOptions EsoTrMaxProfile
@@ -8,4 +8,5 @@
 DesktopProfile.lua
 Core.lua
 Graphics.lua
+Resolution.lua
 Settings.lua

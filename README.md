@@ -2,7 +2,13 @@
 
 The Elder Scrolls Online’ın Windows sürümünde Türkçe görev diyalogları, oyun içi grafik profilleri ve FPS karşılaştırması.
 
-**[Elle kurulum ZIP’ini indir](https://github.com/szrurer/EsoTrMax/releases/download/v2.0.0-preview.4/EsoTrMax-2.0.0-preview.4-Manual.zip)** · [Kuruculu Windows ZIP’i](https://github.com/szrurer/EsoTrMax/releases/download/v2.0.0-preview.4/EsoTrMax-2.0.0-preview.4-Windows.zip) · [Kararlı sürüm 1.0.0](https://github.com/szrurer/EsoTrMax/releases/tag/v1.0.0)
+**[Elle kurulum ZIP’ini indir](https://github.com/szrurer/EsoTrMax/releases/download/v2.0.0-preview.5/EsoTrMax-2.0.0-preview.5-Manual.zip)** · [Kuruculu Windows ZIP’i](https://github.com/szrurer/EsoTrMax/releases/download/v2.0.0-preview.5/EsoTrMax-2.0.0-preview.5-Windows.zip) · [Kararlı sürüm 1.0.0](https://github.com/szrurer/EsoTrMax/releases/tag/v1.0.0)
+
+## Önizleme 5 ile 2K ve 4K arasında geçiş
+
+Oyunda **/esomax → Tam ekran çözünürlüğü** altında **2K (2560×1440)** veya **4K (3840×2160)** düğmesini seç. Eklenti etkin ekranın ESO tarafından listelenen modlarını kontrol edip gerekirse tam ekrana geçer. İşlem sonunda oyunun bildirdiği çözünürlük sohbette görünür. Bu seçim yalnızca oyuna uygulanır.
+
+1440p monitörde sanal 4K kullanmak için ekran kartı sürücüsünde 3840×2160 modunun açık olması gerekir. Uyumlu NVIDIA RTX sistemlerinde **DSR Çarpanları → 2,25× DL** bu modu sağlayabilir. **1440p Kalite** düğmesi ise su yansımalarını ayarlar. FPS alanı, **FPS kaydet** ve **/esomaxfps** komutu da bu sürüme dahildir.
 
 ## Çeviride neler değişti?
 
@@ -12,7 +18,7 @@ Paket, 1.079.285 oyun kaydında EsoTR 1.0.7’den gelen metni, 855 kayıtta EsoT
 
 ## Kurulum ve yükseltme
 
-İki ZIP de Önizleme 4’ün tüm çevirilerini ve oyun içi ayarlarını içerir. Birini seçmen yeterli. 1.0.0’dan yükseltiyorsan ve grafik profilin etkinse oyunu kapatmadan önce eski sürümde profili **Kapalı** konumuna getir.
+İki ZIP de Önizleme 5’ün tüm çevirilerini ve oyun içi ayarlarını içerir. Birini seçmen yeterli. 1.0.0’dan yükseltiyorsan ve grafik profilin etkinse oyunu kapatmadan önce eski sürümde profili **Kapalı** konumuna getir.
 
 ### Elle kurulum
 
@@ -42,8 +48,8 @@ node .\Tools\install.mjs install "D:\ESO\live"
 ## Oyun içinde kullanım
 
 - **Dil ve kitaplar.** **/tr** Türkçe, **/en** İngilizce. **/kitap 4** kitap yazısını dört kademe büyütür. Aralık 0–12’dir.
-- **Grafik profili.** **1080p** ve **1440p** profilleri yansıma kalitesi ve alan derinliğini ayarlar. Ekran çözünürlüğünü oyun ayarlarından seçebilirsin. **Kapalı** önceki grafik değerlerini geri getirir.
-- **FPS sınırı.** Ayar panelindeki FPS alanına örneğin **144** yaz ve **FPS kaydet** düğmesine bas. Bu değer oyun ön plandayken kullanılacak üst sınırdır.
+- **Grafik profili.** **1080p** ve **1440p** profilleri yansıma kalitesi ve alan derinliğini ayarlar. **1440p Kalite** düzlemsel su yansımalarını Yüksek, ekran alanı su yansımalarını Ultra seviyesine çıkarır. Alan derinliği için kendi tercihini kullanır. Ekran çözünürlüğünü aynı panelin **Tam ekran çözünürlüğü** bölümünden seçebilirsin. **Kapalı** önceki grafik değerlerini geri getirir.
+- **FPS sınırı.** Ayar panelindeki FPS alanına örneğin **144** yaz ve **FPS kaydet** düğmesine bas. Sohbetten **/esomaxfps** ile mevcut sınırı görebilir, **/esomaxfps 144** ile değiştirebilirsin. Eklenti oyunun bildirdiği üst sınırı sohbette gösterir.
 - **FPS karşılaştırması.** Düğmeye basıp menüden çık. Yaklaşık 36 saniye aynı sahnede aynı yöne bak. Araç iki grafik profilini sırayla ölçer, ortalamaları ve farkı gösterir, ardından ilk ayarları geri yükler. Oyunun çözünürlüğü ölçüm boyunca aynı kalır.
 - **Masaüstü ayarları.** Kuruculu ZIP’teki **Graphics.cmd** ile oyun kapalıyken masaüstü grafik profilini ve FPS sınırını yönetebilirsin.
 
@@ -51,7 +57,7 @@ node .\Tools\install.mjs install "D:\ESO\live"
 
 Grafik ayarlarını da sıfırlamak istiyorsan önce oyun içi profili **Kapalı** konumuna getir. İngilizce kuruluma döneceksen oyunda **/en** kullan. Ardından oyunu kapat.
 
-- **Elle kurduysan** ZIP’teki sekiz dosyayı aynı yolları izleyerek AddOns içinden kaldır. Daha önce yedeklediğin dosyaları yerlerine kopyala. Paylaşılan `EsoUI` ve `gamedata` klasörlerindeki diğer dosyaları koru.
+- **Elle kurduysan** ZIP’teki dokuz dosyayı aynı yolları izleyerek AddOns içinden kaldır. Daha önce yedeklediğin dosyaları yerlerine kopyala. Paylaşılan `EsoUI` ve `gamedata` klasörlerindeki diğer dosyaları koru.
 - **Kurucuyu kullandıysan** **Install.cmd → G** seç. Dosyalar `live/EsoTrMax-Backups` altındaki son kurulum yedeğinden geri yüklenir.
 
 ## Geliştiriciler için yeniden derleme
