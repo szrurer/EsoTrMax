@@ -145,6 +145,15 @@ end
 local benchEvent = "EsoTrMaxCompare"
 local bench, status
 local warmupMs, sampleMs = 3000, 15000
+local resolutionSizes = { ["2K"] = "2560x1440", ["4K"] = "3840x2160" }
+
+local function FormatResolutionResult(result)
+    if not result then return "" end
+    local a, b = result["2K"], result["4K"]
+    local text = string.format("2K: %.1f FPS   |   4K: %.1f FPS\n4K farkı: %+.1f FPS (2K’ya göre %%%+.1f)", a, b, b-a, 100*(b-a)/a)
+    if result.cap then text = text .. " · Sınır: " .. result.cap .. " FPS" end
+    return text
+end
 
 local function FormatBenchmark(result)
     local a, b = result["1080p"], result["1440p"]
@@ -189,17 +198,23 @@ local function FinishBenchmark(reason)
     run.restoring = true
     local function complete(failed)
         if failed then
-            reason = "Önceki ayar geri yüklenemedi: " .. failed.setting.label .. ". Yeniden denemek için FPS karşılaştır düğmesine bas."
+            reason = "Önceki ayar geri yüklenemedi: " .. failed.setting.label .. ". Yeniden denemek için karşılaştırma düğmesine bas."
         else
-            state.benchRestore = nil
-            if not reason then state.lastFPSComparison = run.result end
+            state.benchRestore, state.resolutionRestore = nil, nil
+            if not reason then
+                if run.displayTest then state.lastResolutionFPS = run.result else state.lastFPSComparison = run.result end
+            end
         end
         bench, profileBusy = nil, false
         BenchmarkStatus(reason or "Ölçüm tamamlandı. Önceki ayarlar geri yüklendi.")
         RefreshProfileControl()
-        d("EsoTrMax: " .. (reason or FormatBenchmark(run.result)))
+        d("EsoTrMax: " .. (reason or (run.displayTest and FormatResolutionResult(run.result) or FormatBenchmark(run.result))))
     end
-    if state.benchRestore then ApplyBenchValues(state.benchRestore, complete) else complete() end
+    if state.resolutionRestore then
+        EsoTrMax.ApplyBenchmarkDisplay(state.resolutionRestore, nil, function(ok)
+            if ok then complete() else complete({ setting = { label = "ekran modu ve çözünürlük" } }) end
+        end)
+    elseif state.benchRestore then ApplyBenchValues(state.benchRestore, complete) else complete() end
 end
 
 local function CancelBenchmark()
@@ -210,7 +225,11 @@ end
 
 local function BeginBenchPhase(run, profile)
     local state = ProfileState()
-    if not state.benchRestore then
+    if run.displayTest and not state.resolutionRestore then
+        local snapshot, why = EsoTrMax.BenchmarkDisplaySnapshot()
+        if not snapshot then FinishBenchmark(why); return end
+        state.resolutionRestore = snapshot
+    elseif not run.displayTest and not state.benchRestore then
         local snapshot = {}
         run.targets = { ["1080p"] = {}, ["1440p"] = {} }
         local old = CurrentProfile()
@@ -226,19 +245,28 @@ local function BeginBenchPhase(run, profile)
             if a ~= b then run.result.identical = false end
         end
         state.benchRestore = snapshot
+    end
+    if not run.profile then
         run.cap = EsoTrMax.GetFPS()
         if run.cap ~= "" then run.result.cap = run.cap end
     end
     run.profile, run.applying = profile, true
-    ApplyBenchValues(run.targets[profile], function(failed)
+    local function applied(failed)
         run.applying = false
         if run.cancelled then CancelBenchmark(); return end
-        if failed then FinishBenchmark(failed.setting.label .. " uygulanamadı. Ölçüm iptal edildi."); return end
+        if failed then FinishBenchmark(failed .. " uygulanamadı. Ölçüm iptal edildi."); return end
         run.readyAt = GetFrameTimeMilliseconds() + warmupMs
         run.start, run.frames = nil, 0
-        BenchmarkStatus(profile .. " profili ölçülüyor. Aynı yöne bakmaya devam et.")
+        BenchmarkStatus(profile .. " ölçümü başlıyor. Aynı yöne bakmaya devam et.")
         d("EsoTrMax: " .. status)
-    end)
+    end
+    if run.displayTest then
+        EsoTrMax.ApplyBenchmarkDisplay(state.resolutionRestore, resolutionSizes[profile], function(ok)
+            if ok then applied() else applied(profile) end
+        end)
+    else
+        ApplyBenchValues(run.targets[profile], function(failed) applied(failed and failed.setting.label) end)
+    end
 end
 
 local function BenchmarkFrame()
@@ -249,8 +277,13 @@ local function BenchmarkFrame()
         if run.profile or now >= run.deadline then CancelBenchmark() end
         return
     end
-    if not run.profile then BeginBenchPhase(run, "1080p"); return end
+    if not run.profile then BeginBenchPhase(run, run.displayTest and "2K" or "1080p"); return end
     if run.applying or now < run.readyAt then return end
+    if run.displayTest and (not run.nextCheck or now >= run.nextCheck or (run.start and now-run.start >= sampleMs)) then
+        if not EsoTrMax.BenchmarkDisplayMatches(ProfileState().resolutionRestore, resolutionSizes[run.profile])
+            or EsoTrMax.GetFPS() ~= run.cap then FinishBenchmark("Ekran ayarı veya FPS sınırı değişti. Ölçüm iptal edildi."); return end
+        run.nextCheck = now + 500
+    end
     if not run.start then run.start, run.last = now, now; return end
     if now == run.last then return end
     run.frames, run.last = run.frames + 1, now
@@ -258,29 +291,30 @@ local function BenchmarkFrame()
     if elapsed < sampleMs then return end
     if EsoTrMax.GetFPS() ~= run.cap then FinishBenchmark("FPS sınırı değişti. Ölçüm iptal edildi."); return end
     run.result[run.profile] = 1000 * run.frames / elapsed
-    if run.profile == "1080p" then BeginBenchPhase(run, "1440p") else FinishBenchmark() end
+    if run.profile == "2K" then BeginBenchPhase(run, "4K")
+    elseif run.profile == "1080p" then BeginBenchPhase(run, "1440p") else FinishBenchmark() end
 end
 
-local function CompareFPS()
+local function CompareFPS(displayTest)
     if bench then CancelBenchmark(); return end
-    if profileBusy then return end
+    if profileBusy or EsoTrMax.ResolutionBusy() then return end
     profileBusy = true
-    bench = { result = {}, deadline = GetFrameTimeMilliseconds() + 60000 }
-    if ProfileState().benchRestore then
+    bench = { displayTest = displayTest, result = {}, deadline = GetFrameTimeMilliseconds() + 60000 }
+    if ProfileState().benchRestore or ProfileState().resolutionRestore then
         FinishBenchmark("Yarım kalan ölçümden önceki ayarlar geri yüklendi.")
         return
     end
-    BenchmarkStatus("Menüyü kapatıp oyuna dön. Her profil 15 saniye ölçülecek. Menüyü yeniden açarsan ölçüm iptal olur.")
+    BenchmarkStatus("Menüyü kapatıp oyuna dön. Aynı yerde, aynı yöne bak. Menüyü yeniden açarsan ölçüm iptal olur.")
     RefreshProfileControl()
     EVENT_MANAGER:RegisterForEvent(benchEvent, EVENT_PLAYER_DEACTIVATED, CancelBenchmark)
     EVENT_MANAGER:RegisterForUpdate(benchEvent, 0, BenchmarkFrame)
 end
 
 local function RecoverBenchmark()
-    if not EsoTrMaxProfile or not EsoTrMaxProfile.benchRestore then return end
+    if not EsoTrMaxProfile or not (EsoTrMaxProfile.benchRestore or EsoTrMaxProfile.resolutionRestore) then return end
     EVENT_MANAGER:RegisterForEvent(benchEvent, EVENT_PLAYER_ACTIVATED, function()
         EVENT_MANAGER:UnregisterForEvent(benchEvent, EVENT_PLAYER_ACTIVATED)
-        if not bench and not profileBusy and ProfileState().benchRestore then CompareFPS() end
+        if not bench and not profileBusy and (ProfileState().benchRestore or ProfileState().resolutionRestore) then CompareFPS() end
     end)
 end
 
@@ -289,5 +323,6 @@ EsoTrMax.GetProfile = CurrentProfile
 EsoTrMax.SetProfile = SetGraphicsProfile
 EsoTrMax.Compare = CompareFPS
 EsoTrMax.Result = BenchmarkText
+EsoTrMax.ResolutionResult = function() return FormatResolutionResult(ProfileState().lastResolutionFPS) end
 EsoTrMax.Recover = RecoverBenchmark
-EsoTrMax.Busy = function() return profileBusy or ProfileState().benchRestore ~= nil end
+EsoTrMax.Busy = function() return profileBusy or ProfileState().benchRestore ~= nil or ProfileState().resolutionRestore ~= nil end

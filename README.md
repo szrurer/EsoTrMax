@@ -2,9 +2,13 @@
 
 The Elder Scrolls Online’ın Windows sürümünde Türkçe görev diyalogları, oyun içi grafik profilleri ve FPS karşılaştırması.
 
-**[Elle kurulum ZIP’ini indir](https://github.com/szrurer/EsoTrMax/releases/download/v2.0.0-preview.5/EsoTrMax-2.0.0-preview.5-Manual.zip)** · [Kuruculu Windows ZIP’i](https://github.com/szrurer/EsoTrMax/releases/download/v2.0.0-preview.5/EsoTrMax-2.0.0-preview.5-Windows.zip) · [Kararlı sürüm 1.0.0](https://github.com/szrurer/EsoTrMax/releases/tag/v1.0.0)
+**[Elle kurulum ZIP’ini indir](https://github.com/szrurer/EsoTrMax/releases/download/v2.0.0-preview.6/EsoTrMax-2.0.0-preview.6-Manual.zip)** · [Kuruculu Windows ZIP’i](https://github.com/szrurer/EsoTrMax/releases/download/v2.0.0-preview.6/EsoTrMax-2.0.0-preview.6-Windows.zip) · [Kararlı sürüm 1.0.0](https://github.com/szrurer/EsoTrMax/releases/tag/v1.0.0)
 
-## Önizleme 5 ile 2K ve 4K arasında geçiş
+## Önizleme 6 ile 2K ve 4K FPS karşılaştırması
+
+Aynı sahnede çözünürlüğün FPS’e etkisini görmek için **/esomax → 2K–4K FPS testi** düğmesine bas. Karakteri ve kamerayı yaklaşık 36 saniye sabit tut. İki ortalama FPS değeri, aralarındaki fark ve yüzde değişim panelde ve sohbette görünür. Test başlangıçtaki ekran modunu ve çözünürlüğü geri yükler.
+
+## 2K ve 4K arasında geçiş
 
 Oyunda **/esomax → Tam ekran çözünürlüğü** altında **2K (2560×1440)** veya **4K (3840×2160)** düğmesini seç. Eklenti etkin ekranın ESO tarafından listelenen modlarını kontrol edip gerekirse tam ekrana geçer. İşlem sonunda oyunun bildirdiği çözünürlük sohbette görünür. Bu seçim yalnızca oyuna uygulanır.
 
@@ -18,7 +22,7 @@ Paket, 1.079.285 oyun kaydında EsoTR 1.0.7’den gelen metni, 855 kayıtta EsoT
 
 ## Kurulum ve yükseltme
 
-İki ZIP de Önizleme 5’ün tüm çevirilerini ve oyun içi ayarlarını içerir. Birini seçmen yeterli. 1.0.0’dan yükseltiyorsan ve grafik profilin etkinse oyunu kapatmadan önce eski sürümde profili **Kapalı** konumuna getir.
+İki ZIP de Önizleme 6’nın tüm çevirilerini ve oyun içi ayarlarını içerir. Birini seçmen yeterli. 1.0.0’dan yükseltiyorsan ve grafik profilin etkinse oyunu kapatmadan önce eski sürümde profili **Kapalı** konumuna getir.
 
 ### Elle kurulum
 
@@ -51,6 +55,7 @@ node .\Tools\install.mjs install "D:\ESO\live"
 - **Grafik profili.** **1080p** ve **1440p** profilleri yansıma kalitesi ve alan derinliğini ayarlar. **1440p Kalite** düzlemsel su yansımalarını Yüksek, ekran alanı su yansımalarını Ultra seviyesine çıkarır. Alan derinliği için kendi tercihini kullanır. Ekran çözünürlüğünü aynı panelin **Tam ekran çözünürlüğü** bölümünden seçebilirsin. **Kapalı** önceki grafik değerlerini geri getirir.
 - **FPS sınırı.** Ayar panelindeki FPS alanına örneğin **144** yaz ve **FPS kaydet** düğmesine bas. Sohbetten **/esomaxfps** ile mevcut sınırı görebilir, **/esomaxfps 144** ile değiştirebilirsin. Eklenti oyunun bildirdiği üst sınırı sohbette gösterir.
 - **FPS karşılaştırması.** Düğmeye basıp menüden çık. Yaklaşık 36 saniye aynı sahnede aynı yöne bak. Araç iki grafik profilini sırayla ölçer, ortalamaları ve farkı gösterir, ardından ilk ayarları geri yükler. Oyunun çözünürlüğü ölçüm boyunca aynı kalır.
+- **2K–4K FPS testi.** Panelde aynı adlı düğmeye bas. Karakterini aynı noktada tut ve kamerayı çevirmeden bekle. Test aynı grafik profiliyle önce 2560×1440, sonra 3840×2160 çözünürlükte çalışır. Her geçişten sonra 3 saniye bekler ve 15 saniye kare sayar. Panelde ve sohbette iki ortalama FPS değeri, FPS farkı ve 2K’ya göre değişim yüzdesi görünür. Test bitince veya menüyü açarak iptal edince önceki çözünürlük ve ekran modu geri yüklenir.
 - **Masaüstü ayarları.** Kuruculu ZIP’teki **Graphics.cmd** ile oyun kapalıyken masaüstü grafik profilini ve FPS sınırını yönetebilirsin.
 
 ## Geri alma

@@ -1,5 +1,5 @@
 local app = EsoTrMax
-local panel, profileLabel, fpsBox, resultLabel, menuEntry, fromMenu
+local panel, profileLabel, fpsBox, resultLabel, resolutionResultLabel, menuEntry, fromMenu
 local wm = WINDOW_MANAGER
 
 local function close()
@@ -31,12 +31,13 @@ function app.Refresh()
     local p = app.GetProfile()
     profileLabel:SetText("Grafik profili: " .. (p == "off" and "Kapalı" or p == "1440pQuality" and "1440p Kalite" or p))
     resultLabel:SetText(app.Result())
+    resolutionResultLabel:SetText(app.ResolutionResult())
     if not fpsBox:HasFocus() then fpsBox:SetText(app.GetFPS()) end
 end
 
 local function create()
     panel = wm:CreateTopLevelWindow("EsoTrMaxSettings")
-    panel:SetDimensions(600, 510)
+    panel:SetDimensions(600, 586)
     panel:SetAnchor(CENTER, GuiRoot, CENTER, 0, 0)
     panel:SetDrawTier(DT_HIGH)
     panel:SetMouseEnabled(true)
@@ -84,12 +85,20 @@ local function create()
         app.Compare()
         if not fromMenu then close() end
     end)
+    button(panel, 252, 214, 320, "2K–4K FPS testi", function()
+        if app.ResolutionBusy() then return end
+        local inMenu = fromMenu
+        app.Compare(true)
+        close()
+        if inMenu then SCENE_MANAGER:ShowBaseScene() end
+    end)
     resultLabel = label(panel, 24, 263, "ZoFontGame", 550)
     label(panel, 24, 391, "ZoFontGame", 180):SetText("Tam ekran çözünürlüğü")
     button(panel, 205, 382, 170, "2K (2560×1440)", function() app.SetResolution(2560, 1440) end)
     button(panel, 382, 382, 190, "4K (3840×2160)", function() app.SetResolution(3840, 2160) end)
-    button(panel, 24, 446, 130, "Türkçe", function() app.Language("tr") end)
-    button(panel, 164, 446, 130, "English", function() app.Language("en") end)
+    resolutionResultLabel = label(panel, 24, 432, "ZoFontGame", 550)
+    button(panel, 24, 524, 130, "Türkçe", function() app.Language("tr") end)
+    button(panel, 164, 524, 130, "English", function() app.Language("en") end)
 end
 
 app.PanelVisible = function() return panel and not panel:IsHidden() end
