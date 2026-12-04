@@ -1,0 +1,3802 @@
+{
+  "AddOns/EsoTrMax/EsoTrMax.addon": {
+    "source": "AddOns/EsoTR/EsoTR.addon",
+    "sha256": "54aa80a748152b1e45c0d1db6ad8800177df6f6fc35fc53c280efb584895ceab",
+    "kind": "lines",
+    "parts": [
+      "## Title: EsoTrMax\r\n## APIVersion: 101050 101051\r\n## Version: 1.0.0\r\n## Author: EsoTrMax\r\n## Description: Türkçe görev ve diyalog düzenlemeleri, grafik profilleri ve oyun içi FPS karşılaştırması.\r\n## SavedVariables: EsoTrMax_SavedVars EsoTrMaxGrafikDurumu\r\n",
+      [
+        6,
+        15
+      ],
+      "modules/GrafikKoprusu.lua\r\nEsoTrMax.lua\r\n",
+      [
+        16,
+        20
+      ],
+      "modules/Kitap.lua\r\nmodules/Harita.lua\r\nmodules/YaziTipleri.xml\r\n",
+      [
+        23,
+        26
+      ],
+      "modules/Dil.lua\r\n",
+      [
+        27,
+        30
+      ],
+      "fonts/Handwritten_bold_tr.slug\r\n",
+      [
+        31,
+        35
+      ]
+    ]
+  },
+  "AddOns/EsoTrMax/EsoTrMax.lua": {
+    "source": "AddOns/EsoTR/EsoTR.lua",
+    "sha256": "7ca9446506adada1cbf860e58666a6fbc136017bbe13a776f634b39eb98f7b44",
+    "kind": "lines",
+    "parts": [
+      [
+        0,
+        36
+      ],
+      "local ADDON_NAME = \"EsoTrMax\"\r\nEsoTrMax = {}\r\nEsoTrMax.Version = \"1.0.0\"\r\n",
+      [
+        39,
+        60
+      ],
+      "local EsoTrMax_PREFIX = \"|c00FF00[EsoTrMax]|r\"\r\n",
+      [
+        61,
+        62
+      ],
+      "local function EsoTrMax_Message(msg, delay)\r\n",
+      [
+        63,
+        66
+      ],
+      "            CHAT_SYSTEM:AddMessage(EsoTrMax_PREFIX .. \" \" .. msg)\r\n",
+      [
+        67,
+        68
+      ],
+      "            d(EsoTrMax_PREFIX .. \" \" .. msg)\r\n",
+      [
+        69,
+        76
+      ],
+      "local function EsoTrMax_Change(lang)\r\n",
+      [
+        77,
+        85
+      ],
+      "local function EsoTrMax_GetLanguage()\r\n",
+      [
+        86,
+        92
+      ],
+      "    if selectedLang ~= EsoTrMax_GetLanguage() then\r\n        EsoTrMax_Change(selectedLang)\r\n",
+      [
+        94,
+        100
+      ],
+      "local FPS_CVAR = \"MinFrameTime.2\"\r\n\r\nlocal function GetForegroundFPS()\r\n    local seconds = tonumber(GetCVar(FPS_CVAR))\r\n    if not seconds or seconds <= 0 then return \"\" end\r\n    return tostring(math.floor(1 / seconds + 0.5))\r\nend\r\n\r\nlocal function SetForegroundFPS(value)\r\n    local input = tostring(value or \"\"):match(\"^%s*(%d+)%s*$\")\r\n    local fps = tonumber(input)\r\n    if fps and fps > 0 then\r\n        local seconds = string.format(\"%.8f\", 1 / fps)\r\n        local rounded = tonumber(seconds)\r\n        if rounded and rounded > 0 and math.floor(1 / rounded + 0.5) == fps then\r\n            if GetForegroundFPS() ~= tostring(fps) then\r\n                SetCVar(FPS_CVAR, seconds)\r\n                if GetForegroundFPS() ~= tostring(fps) then\r\n                    EsoTrMax_Message(\"Oyun bu FPS sınırını uygulamadı.\")\r\n                end\r\n            end\r\n        else\r\n            EsoTrMax_Message(\"Bu FPS değeri oyunun kare süresi ayarına sığmıyor.\")\r\n        end\r\n    elseif value ~= \"\" or GetForegroundFPS() ~= \"\" then\r\n        EsoTrMax_Message(\"FPS sınırı için pozitif bir tam sayı gir.\")\r\n    end\r\n    -- LAM does not refresh the edit box that initiated the change.\r\n    local control = _G.EsoTrMaxForegroundFPS\r\n    if control and control.editbox then control.editbox:SetText(GetForegroundFPS()) end\r\nend\r\n\r\nlocal profileSettings = {\r\n    { key = \"PLANAR_WATER_REFLECTION_QUALITY\", label = \"Düzlemsel su yansımaları\", id = GRAPHICS_SETTING_PLANAR_WATER_REFLECTION_QUALITY, limit1080 = PLANAR_WATER_REFLECTION_QUALITY_OFF or 0, limit = PLANAR_WATER_REFLECTION_QUALITY_MEDIUM or 2 },\r\n    { key = \"SCREENSPACE_WATER_REFLECTION_QUALITY\", label = \"Ekran alanı su yansımaları\", id = GRAPHICS_SETTING_SCREENSPACE_WATER_REFLECTION_QUALITY, limit1080 = SCREENSPACE_WATER_REFLECTION_QUALITY_LOW or 1, limit = SCREENSPACE_WATER_REFLECTION_QUALITY_MEDIUM or 2 },\r\n    { key = \"DEPTH_OF_FIELD_MODE\", label = \"Alan derinliği\", id = GRAPHICS_SETTING_DEPTH_OF_FIELD_MODE, limit1080 = DEPTH_OF_FIELD_MODE_OFF or 0, limit = DEPTH_OF_FIELD_MODE_OFF or 0 },\r\n}\r\n\r\nlocal function NumericSetting(fn, ...)\r\n    local ok, raw = pcall(fn, ...)\r\n    local n = ok and tonumber(raw)\r\n    if n and n >= 0 and n == math.floor(n) then return n end\r\nend\r\n\r\nlocal function ReadProfileValue(s)\r\n    if s.id ~= nil then\r\n        local n = NumericSetting(GetSetting, SETTING_TYPE_GRAPHICS, s.id)\r\n        if n ~= nil then return n end\r\n    end\r\n    return NumericSetting(GetCVar, s.key)\r\nend\r\n\r\nlocal function ProfileState()\r\n    if type(EsoTrMaxGrafikDurumu) ~= \"table\" then EsoTrMaxGrafikDurumu = {} end\r\n    local state = EsoTrMaxGrafikDurumu\r\n    local desktop = EsoTrMaxMasaustuProfili\r\n    if desktop and state.token ~= desktop.token then\r\n        state.token = desktop.token\r\n        if desktop.original then\r\n            for _, s in ipairs(profileSettings) do\r\n                local original = desktop.original[s.key]\r\n                if original and original > s.limit and ReadProfileValue(s) == s.limit then\r\n                    state.original, state.profile, state.alternate = desktop.original, \"1440p\", nil\r\n                    break\r\n                end\r\n            end\r\n        else\r\n            state.original, state.profile, state.alternate = nil, nil, nil\r\n        end\r\n    end\r\n    return state\r\nend\r\n\r\nlocal profileBusy = false\r\n\r\nlocal function RefreshProfileControl()\r\n    local control = EsoTrMaxGrafikSecimi\r\n    if control then\r\n        control:UpdateValue()\r\n        control:UpdateDisabled()\r\n    end\r\nend\r\n\r\n-- First use the video menu API. Check on later frames, then try the matching\r\n-- client variable only for settings the video menu has not applied.\r\nlocal function ApplyProfileValues(changes, field, done)\r\n    if #changes == 0 then done(); return end\r\n    for _, item in ipairs(changes) do\r\n        local s = item.setting\r\n        if s.id ~= nil then\r\n            pcall(SetSetting, SETTING_TYPE_GRAPHICS, s.id, tostring(item[field]))\r\n        end\r\n    end\r\n    pcall(ApplySettings)\r\n    local function verify(attempt)\r\n        local failed, actual\r\n        for _, item in ipairs(changes) do\r\n            local s = item.setting\r\n            local value = ReadProfileValue(s)\r\n            if value ~= item[field] then\r\n                failed, actual = item, value\r\n                if attempt == 4 and NumericSetting(GetCVar, s.key) ~= nil then\r\n                    pcall(SetCVar, s.key, tostring(item[field]))\r\n                end\r\n            end\r\n        end\r\n        if not failed then done(); return end\r\n        if attempt == 4 then pcall(ApplySettings) end\r\n        if attempt == 10 then done(failed, actual); return end\r\n        zo_callLater(function() verify(attempt + 1) end, 150)\r\n    end\r\n    zo_callLater(function() verify(1) end, 150)\r\nend\r\n\r\nlocal function CurrentProfile()\r\n    local state = ProfileState()\r\n    if not state.original then return \"off\" end\r\n    return state.profile or \"1440p\"\r\nend\r\n\r\nlocal function ProfileLimit(setting, profile)\r\n    if profile == \"1080p\" then return setting.limit1080 end\r\n    return setting.limit\r\nend\r\n\r\nlocal function ProfileBaseline(state, oldProfile, setting, current)\r\n    local original = state.original and state.original[setting.key]\r\n    if original ~= nil and (current == math.min(original, ProfileLimit(setting, oldProfile))\r\n            or (state.alternate and current == state.alternate[setting.key])) then\r\n        return original\r\n    end\r\n    return current\r\nend\r\n\r\nlocal function SetGraphicsProfile(profile)\r\n    if profileBusy or ProfileState().benchRestore then return end\r\n    if profile ~= \"off\" and profile ~= \"1080p\" and profile ~= \"1440p\" then return end\r\n    local state = ProfileState()\r\n    local oldProfile = CurrentProfile()\r\n    if profile == oldProfile and not state.alternate then return end\r\n    local previous, oldAlternate = state.original, state.alternate\r\n    local snapshot, changes, alternate = {}, {}, {}\r\n    if previous then snapshot.DEPTH_OF_FIELD = previous.DEPTH_OF_FIELD end\r\n    for _, s in ipairs(profileSettings) do\r\n        local value = ReadProfileValue(s)\r\n        if value == nil then\r\n            d(\"EsoTrMax: \" .. s.label .. \" ayarı okunamadı.\")\r\n            return\r\n        end\r\n        local baseline = ProfileBaseline(state, oldProfile, s, value)\r\n        snapshot[s.key] = baseline\r\n        local target = baseline\r\n        if profile ~= \"off\" then target = math.min(baseline, ProfileLimit(s, profile)) end\r\n        if value ~= target then\r\n            changes[#changes + 1] = { setting = s, before = value, target = target }\r\n            alternate[s.key] = value\r\n        end\r\n    end\r\n    profileBusy = true\r\n    if profile ~= \"off\" then\r\n        -- A UI reload can interrupt the batch with some settings on either preset.\r\n        state.original, state.profile, state.alternate = snapshot, profile, alternate\r\n    end\r\n    ApplyProfileValues(changes, \"target\", function(failed, actual)\r\n        if failed then\r\n            local message = \"EsoTrMax: \" .. failed.setting.label .. \" uygulanamadı (istenen \" ..\r\n                failed.target .. \", oyundan okunan \" .. tostring(actual or \"?\") .. \").\"\r\n            ApplyProfileValues(changes, \"before\", function(rollbackFailure)\r\n                if rollbackFailure then\r\n                    message = message .. \" Önceki değerler saklandı. Geri yüklemek için Kapalı seçeneğini seç.\"\r\n                else\r\n                    state.original, state.profile, state.alternate = previous, oldProfile, oldAlternate\r\n                end\r\n                profileBusy = false\r\n                RefreshProfileControl()\r\n                d(message)\r\n            end)\r\n            return\r\n        end\r\n        if profile == \"off\" then\r\n            local legacy = previous and previous.DEPTH_OF_FIELD\r\n            if legacy and legacy > 0 and NumericSetting(GetCVar, \"DEPTH_OF_FIELD\") == 0 then\r\n                pcall(SetCVar, \"DEPTH_OF_FIELD\", tostring(legacy))\r\n                if NumericSetting(GetCVar, \"DEPTH_OF_FIELD\") ~= legacy then\r\n                    d(\"EsoTrMax: Önceki profildeki DEPTH_OF_FIELD değeri geri yüklenemedi.\")\r\n                end\r\n            end\r\n            state.original, state.profile = nil, nil\r\n        end\r\n        state.alternate = nil\r\n        profileBusy = false\r\n        RefreshProfileControl()\r\n    end)\r\nend\r\nlocal benchEvent = \"EsoTrMaxFPSOlcumu\"\r\nlocal bench, status\r\nlocal warmupMs, sampleMs = 3000, 15000\r\n\r\nlocal function FormatBenchmark(result)\r\n    local a, b = result[\"1080p\"], result[\"1440p\"]\r\n    local delta = a - b\r\n    local text = string.format(\"1080p: %.1f FPS   |   1440p: %.1f FPS\\n1080p farkı: %+.1f FPS (%%%+.1f, 1440p'ye göre).\",\r\n        a, b, delta, 100 * delta / b)\r\n    if result.identical then\r\n        text = text .. \" Bu sahnede iki profil için uygulanan ayarlar aynıydı.\"\r\n    end\r\n    if result.cap then text = text .. \" Ölçüm sırasındaki FPS sınırı: \" .. result.cap .. \".\" end\r\n    return text\r\nend\r\n\r\nlocal function BenchmarkText()\r\n    local result = ProfileState().lastFPSComparison\r\n    local text = status or \"Aynı yerde durup aynı yöne bak. Karşılaştırmayı başlattıktan sonra menüyü kapat.\"\r\n    if result then text = text .. \"\\nSon ölçüm · \" .. FormatBenchmark(result) end\r\n    return text\r\nend\r\n\r\nlocal function BenchmarkStatus(text)\r\n    status = text\r\n    if EsoTrMaxFPSOlcumSonucu then EsoTrMaxFPSOlcumSonucu:UpdateValue() end\r\nend\r\n\r\nlocal function ApplyBenchValues(values, done)\r\n    local changes = {}\r\n    for _, s in ipairs(profileSettings) do\r\n        if ReadProfileValue(s) ~= values[s.key] then\r\n            changes[#changes + 1] = { setting = s, target = values[s.key] }\r\n        end\r\n    end\r\n    ApplyProfileValues(changes, \"target\", done)\r\nend\r\n\r\nlocal function FinishBenchmark(reason)\r\n    EVENT_MANAGER:UnregisterForUpdate(benchEvent)\r\n    EVENT_MANAGER:UnregisterForEvent(benchEvent, EVENT_PLAYER_DEACTIVATED)\r\n    local state = ProfileState()\r\n    local run = bench\r\n    if run.restoring then return end\r\n    run.restoring = true\r\n    local function complete(failed)\r\n        if failed then\r\n            reason = \"Önceki ayar geri yüklenemedi: \" .. failed.setting.label .. \". Yeniden denemek için FPS karşılaştır düğmesine bas.\"\r\n        else\r\n            state.benchRestore = nil\r\n            if not reason then state.lastFPSComparison = run.result end\r\n        end\r\n        bench, profileBusy = nil, false\r\n        BenchmarkStatus(reason or \"Ölçüm tamamlandı. Önceki ayarlar geri yüklendi.\")\r\n        RefreshProfileControl()\r\n        d(\"EsoTrMax: \" .. (reason or FormatBenchmark(run.result)))\r\n    end\r\n    if state.benchRestore then ApplyBenchValues(state.benchRestore, complete) else complete() end\r\nend\r\n\r\nlocal function CancelBenchmark()\r\n    if not bench or bench.restoring then return end\r\n    bench.cancelled = true\r\n    if not bench.applying then FinishBenchmark(\"FPS ölçümü iptal edildi.\") end\r\nend\r\n\r\nlocal function BeginBenchPhase(run, profile)\r\n    local state = ProfileState()\r\n    if not state.benchRestore then\r\n        local snapshot = {}\r\n        run.targets = { [\"1080p\"] = {}, [\"1440p\"] = {} }\r\n        local old = CurrentProfile()\r\n        run.result.identical = true\r\n        for _, s in ipairs(profileSettings) do\r\n            local value = ReadProfileValue(s)\r\n            if value == nil then FinishBenchmark(s.label .. \" okunamadı.\"); return end\r\n            snapshot[s.key] = value\r\n            local baseline = ProfileBaseline(state, old, s, value)\r\n            local a = math.min(baseline, ProfileLimit(s, \"1080p\"))\r\n            local b = math.min(baseline, ProfileLimit(s, \"1440p\"))\r\n            run.targets[\"1080p\"][s.key], run.targets[\"1440p\"][s.key] = a, b\r\n            if a ~= b then run.result.identical = false end\r\n        end\r\n        state.benchRestore = snapshot\r\n        run.cap = GetForegroundFPS()\r\n        if run.cap ~= \"\" then run.result.cap = run.cap end\r\n    end\r\n    run.profile, run.applying = profile, true\r\n    ApplyBenchValues(run.targets[profile], function(failed)\r\n        run.applying = false\r\n        if run.cancelled then CancelBenchmark(); return end\r\n        if failed then FinishBenchmark(failed.setting.label .. \" uygulanamadı. Ölçüm iptal edildi.\"); return end\r\n        run.readyAt = GetFrameTimeMilliseconds() + warmupMs\r\n        run.start, run.frames = nil, 0\r\n        BenchmarkStatus(profile .. \" profili ölçülüyor. Aynı yöne bakmaya devam et.\")\r\n        d(\"EsoTrMax: \" .. status)\r\n    end)\r\nend\r\n\r\nlocal function BenchmarkFrame()\r\n    local run = bench\r\n    if not run or run.restoring then return end\r\n    local now = GetFrameTimeMilliseconds()\r\n    if not SCENE_MANAGER:IsShowing(\"hud\") then\r\n        if run.profile or now >= run.deadline then CancelBenchmark() end\r\n        return\r\n    end\r\n    if not run.profile then BeginBenchPhase(run, \"1080p\"); return end\r\n    if run.applying or now < run.readyAt then return end\r\n    if not run.start then run.start, run.last = now, now; return end\r\n    if now == run.last then return end\r\n    run.frames, run.last = run.frames + 1, now\r\n    local elapsed = now - run.start\r\n    if elapsed < sampleMs then return end\r\n    if GetForegroundFPS() ~= run.cap then FinishBenchmark(\"FPS sınırı değişti. Ölçüm iptal edildi.\"); return end\r\n    run.result[run.profile] = 1000 * run.frames / elapsed\r\n    if run.profile == \"1080p\" then BeginBenchPhase(run, \"1440p\") else FinishBenchmark() end\r\nend\r\n\r\nlocal function CompareFPS()\r\n    if bench then CancelBenchmark(); return end\r\n    if profileBusy then return end\r\n    profileBusy = true\r\n    bench = { result = {}, deadline = GetFrameTimeMilliseconds() + 60000 }\r\n    if ProfileState().benchRestore then\r\n        FinishBenchmark(\"Yarım kalan ölçümden önceki ayarlar geri yüklendi.\")\r\n        return\r\n    end\r\n    BenchmarkStatus(\"Menüyü kapatıp oyuna dön. Her profil 15 saniye ölçülecek. Menüyü yeniden açarsan ölçüm iptal olur.\")\r\n    RefreshProfileControl()\r\n    EVENT_MANAGER:RegisterForEvent(benchEvent, EVENT_PLAYER_DEACTIVATED, CancelBenchmark)\r\n    EVENT_MANAGER:RegisterForUpdate(benchEvent, 0, BenchmarkFrame)\r\nend\r\n\r\nlocal function RecoverBenchmark()\r\n    if not EsoTrMaxGrafikDurumu or not EsoTrMaxGrafikDurumu.benchRestore then return end\r\n    EVENT_MANAGER:RegisterForEvent(benchEvent, EVENT_PLAYER_ACTIVATED, function()\r\n        EVENT_MANAGER:UnregisterForEvent(benchEvent, EVENT_PLAYER_ACTIVATED)\r\n        if not bench and not profileBusy and ProfileState().benchRestore then CompareFPS() end\r\n    end)\r\nend\r\n\r\n",
+      [
+        100,
+        104
+      ],
+      "    local panelName = \"EsoTrMax_SettingsPanel\"\r\n",
+      [
+        105,
+        115
+      ],
+      "            getFunc = function() return EsoTrMax_GetLanguage() == \"tr\" end,\r\n",
+      [
+        116,
+        133
+      ],
+      "            name = \"Grafik\",\r\n        },\r\n        {\r\n            type = \"dropdown\",\r\n            name = \"Grafik profili\",\r\n            tooltip = \"1080p düzlemsel su yansımalarını kapatır, ekran alanı yansımalarını en fazla Düşük yapar. 1440p her iki yansımayı en fazla Orta yapar. İkisi de alan derinliğini kapatır. Kapalı önceki ayarlarını geri getirir.\",\r\n            choices = { \"Kapalı\", \"1080p\", \"1440p\" },\r\n            choicesValues = { \"off\", \"1080p\", \"1440p\" },\r\n            reference = \"EsoTrMaxGrafikSecimi\",\r\n            getFunc = CurrentProfile,\r\n            setFunc = function(profile)\r\n                SetGraphicsProfile(profile)\r\n                zo_callLater(RefreshProfileControl, 0)\r\n            end,\r\n            disabled = function() return profileBusy or ProfileState().benchRestore ~= nil end,\r\n            default = \"off\",\r\n        },\r\n        {\r\n            type = \"editbox\",\r\n            name = \"Ön plan FPS sınırı\",\r\n            tooltip = \"Oyun ön plandayken saniyede en fazla kaç kare çizileceğini belirler. Bir sayı yazıp kutunun dışına tıkla.\",\r\n            textType = TEXT_TYPE_NUMERIC_UNSIGNED_INT,\r\n            reference = \"EsoTrMaxForegroundFPS\",\r\n            getFunc = GetForegroundFPS,\r\n            setFunc = SetForegroundFPS,\r\n            default = \"100\",\r\n        },\r\n        {\r\n            type = \"button\",\r\n            name = \"FPS karşılaştır\",\r\n            tooltip = \"1080p ve 1440p profillerini sırayla uygular. Menüyü kapatıp aynı sahneye bak. Sonunda önceki görüntü ayarların geri gelir.\",\r\n            func = CompareFPS,\r\n        },\r\n        {\r\n            type = \"description\",\r\n            reference = \"EsoTrMaxFPSOlcumSonucu\",\r\n            text = BenchmarkText,\r\n        },\r\n        {\r\n            type = \"header\",\r\n",
+      [
+        133,
+        179
+      ],
+      "        name = \"EsoTrMax\",\r\n        displayName = \"EsoTrMax\",\r\n        author = \"EsoTrMax\",\r\n        version = EsoTrMax.Version,\r\n",
+      [
+        183,
+        198
+      ],
+      "    savedVars = ZO_SavedVars:NewAccountWide(\"EsoTrMax_SavedVars\", 1, nil, defaultSettings)\r\n",
+      [
+        199,
+        201
+      ],
+      "        EsoTrMax_Change(savedVars.lastLang)\r\n",
+      [
+        202,
+        205
+      ],
+      "    RecoverBenchmark()\r\n",
+      [
+        205,
+        209
+      ],
+      "            EsoTrMax_Message(\"|cFFAA00Ayarlara ulaşmak için LibAddonMenu-2.0 kurulması gereklidir.|r\")\r\n",
+      [
+        210,
+        211
+      ],
+      "            EsoTrMax_Message(\"|cFF0000Gerekli kütüphaneler bulunamadı, lütfen kontrol edin!|r\", 1000)\r\n\t\t\tEsoTrMax_Message(\"|cFFAA00LibAddonMenu-2.0 ve LibHarvensAddonSettings kurulu değil.|r\", 1250)\r\n            EsoTrMax_Message(\"|cFFAA00Ayar penceresi bu nedenle görüntülenmeyecektir.|r\", 1500)\r\n",
+      [
+        214,
+        218
+      ],
+      "    if savedVars.lastSeenVersion ~= EsoTrMax.Version and not sessionUpdateMessageShown then\r\n        EsoTrMax_Message(\"|c00FF00Güncellendi! Yeni sürüm: v\" .. EsoTrMax.Version .. \"|r\")\r\n",
+      [
+        220,
+        221
+      ],
+      "        savedVars.lastSeenVersion = EsoTrMax.Version\r\n",
+      [
+        222,
+        224
+      ],
+      "    -- 🔴 EsoTrMax (Full) + EsoTrMax Lite aynı anda yüklüyse UYARI !\r\n",
+      [
+        225,
+        226
+      ],
+      "    EsoTrMax_Message(\"|cFF0000Birden fazla Türkçe eklentisi açık. Eklentiler menüsünden birini seç.|r\", 1000)\r\n    EsoTrMax_Message(\"|cFFCC00Bu iki sürümün birlikte yüklü olması arayüz sorunlarına yol açacaktır.|r\", 1250)\r\n    EsoTrMax_Message(\"|cFFCC00Lütfen ADD-ONS menüsünden kullanmadığınız sürümü tamamen SİLİN.|r\", 1500)\r\n",
+      [
+        229,
+        234
+      ],
+      "    if EsoTrMax_GetLanguage() ~= \"tr\" and not sessionLanguageMessageShown then\r\n        EsoTrMax_Message(\"|cFFCC00Türkçeyi Ayarlar → Eklentiler → EsoTrMax menüsünden açabilirsin.|r\")\r\n",
+      [
+        236,
+        243
+      ],
+      "-- V2.1 /kitap Komutu - EsoTrMax\r\n",
+      [
+        244,
+        249
+      ],
+      "local PREFIX = \"|c00FF00[EsoTrMax]|r\"\r\n",
+      [
+        250,
+        281
+      ]
+    ]
+  },
+  "AddOns/EsoTrMax/fonts/Handwritten_bold_tr.slug": {
+    "source": "AddOns/EsoTR/fonts/Handwritten_bold_tr.slug",
+    "sha256": "b99a897fe9055f99c8127ea2d112a63a58870976ba2ca6bd20080f00d7d4d3a4"
+  },
+  "AddOns/EsoTrMax/fonts/ProseAntique_Regular_tr.slug": {
+    "source": "AddOns/EsoTR/fonts/ProseAntique_Regular_tr.slug",
+    "sha256": "80c8f704119fcf48d1706f07a59ce233d8c7ca81ee38e6ec224076eefffbb6d0"
+  },
+  "AddOns/EsoTrMax/fonts/univers55.slug": {
+    "source": "AddOns/EsoTR/fonts/univers55.slug",
+    "sha256": "4c2d45a0f9b2447c8289055847e79c19f02ee4390ba2cf072ced3bb98ec303a0"
+  },
+  "AddOns/EsoTrMax/fonts/univers57.slug": {
+    "source": "AddOns/EsoTR/fonts/univers57.slug",
+    "sha256": "224dd6d42b29f764aec7f21f8ccf9a32a677e07ecf5d310a9ce27ef71cacfe6c"
+  },
+  "AddOns/EsoTrMax/fonts/univers67.slug": {
+    "source": "AddOns/EsoTR/fonts/univers67.slug",
+    "sha256": "a436d39a12920f373c9daa9a04e8476e4174b4bbb798f574f9208be031ad66f5"
+  },
+  "AddOns/EsoTrMax/modules/Dil.lua": {
+    "source": "AddOns/EsoTR/modules/EsoTR_LanguageToggle.lua",
+    "sha256": "4b00dae4836f2b089c23a6f820f541f9f2d72bf5695e3a9dca2777be1e7bed3b",
+    "kind": "lines",
+    "parts": [
+      [
+        0,
+        3
+      ],
+      "-- EsoTrMax Language Toggle PC                    --\r\n",
+      [
+        4,
+        9
+      ],
+      "local ADDON_NAME = \"EsoTrMax_LanguageToggle\"\r\nlocal PREFIX = \"|c00FF00[EsoTrMax]|r\"\r\n",
+      [
+        11,
+        12
+      ],
+      "-- EsoTrMax ana addonundan gelen SavedVars kullanılır\r\nEsoTrMax_SavedVars = EsoTrMax_SavedVars or {}\r\n",
+      [
+        14,
+        19
+      ],
+      "    if not EsoTrMax_SavedVars.runtimeLangMessage then return end\r\n",
+      [
+        20,
+        31
+      ],
+      "    EsoTrMax_SavedVars.runtimeLangMessage = nil\r\n",
+      [
+        32,
+        56
+      ],
+      "    EsoTrMax_SavedVars.runtimeLangMessage = true\r\n",
+      [
+        57,
+        78
+      ],
+      "    EsoTrMax_SavedVars.runtimeLangMessage = true\r\n",
+      [
+        79,
+        87
+      ]
+    ]
+  },
+  "AddOns/EsoTrMax/modules/Harita.lua": {
+    "source": "AddOns/EsoTR/modules/MapFontFix.lua",
+    "sha256": "9a0ba118860c55b6ffe848fcd06c5e5515e6a4a6f9e8412ab97e3023cda270c9",
+    "kind": "lines",
+    "parts": [
+      [
+        0,
+        3
+      ],
+      "-- EsoTrMax Modülü: MapFontFix\n",
+      [
+        4,
+        35
+      ],
+      "local EsoTrMax = EsoTrMax or {}\nif not EsoTrMax.modules then EsoTrMax.modules = {} end\nEsoTrMax.modules.MapFontFix = {}\n",
+      [
+        38,
+        39
+      ],
+      "local MapFontFix = EsoTrMax.modules.MapFontFix\n",
+      [
+        40,
+        69
+      ],
+      "                control:SetFont(\"EsoTrMax/fonts/Handwritten_bold_tr.slug|34\")\n",
+      [
+        70,
+        85
+      ],
+      "    if addonName ~= \"EsoTrMax\" then return end\n    EVENT_MANAGER:UnregisterForEvent(\"EsoTrMax_MapFontFix\", EVENT_ADD_ON_LOADED)\n",
+      [
+        87,
+        93
+      ],
+      "    \"EsoTrMax_MapFontFix\",\n",
+      [
+        94,
+        97
+      ]
+    ]
+  },
+  "AddOns/EsoTrMax/modules/Kitap.lua": {
+    "source": "AddOns/EsoTR/modules/BookFontHook.lua",
+    "sha256": "8a9a639feefc9b30ab66ad02daea2d7d6bfde9cbf575c2f024f6739bd0304c53",
+    "kind": "lines",
+    "parts": [
+      [
+        0,
+        4
+      ],
+      "EsoTrMax_BookHook_Guard = EsoTrMax_BookHook_Guard or {}\r\nif EsoTrMax_BookHook_Guard.Active then return end\r\nEsoTrMax_BookHook_Guard.Active = true\r\n",
+      [
+        7,
+        11
+      ],
+      "local antiqueFont     = \"EsoTrMax/fonts/ProseAntique_Regular_tr.slug\"\r\nlocal handwrittenFont = \"EsoTrMax/fonts/Handwritten_bold_tr.slug\"\r\nlocal tabletFont      = \"EsoTrMax/fonts/univers57.slug\"\r\n",
+      [
+        14,
+        15
+      ],
+      "local titleFontBook   = \"EsoTrMax/fonts/univers55.slug\"\r\nlocal titleFontSafe   = \"EsoTrMax/fonts/univers57.slug\"\r\n",
+      [
+        17,
+        19
+      ],
+      "-- 🔑 EsoTrMax SavedVars OKUMA (DOĞRU YÖNTEM)\r\n",
+      [
+        20,
+        21
+      ],
+      "local EsoTrMax_SV\r\n",
+      [
+        22,
+        24
+      ],
+      "    if not EsoTrMax_SV then\r\n        EsoTrMax_SV = ZO_SavedVars:NewAccountWide(\r\n            \"EsoTrMax_SavedVars\",\r\n",
+      [
+        27,
+        33
+      ],
+      "    local v = EsoTrMax_SV.bookFontScale\r\n",
+      [
+        34,
+        42
+      ],
+      "    if not EsoTrMax_BookHook_Guard.Original then\r\n        EsoTrMax_BookHook_Guard.Original = GetBookMediumFontInfo\r\n",
+      [
+        44,
+        46
+      ],
+      "    if GetBookMediumFontInfo == EsoTrMax_BookHook_Guard.Hooked then\r\n",
+      [
+        47,
+        50
+      ],
+      "    EsoTrMax_BookHook_Guard.Hooked = function(mediumId, isGamepad)\r\n",
+      [
+        51,
+        54
+      ],
+      "            EsoTrMax_BookHook_Guard.Original(mediumId, isGamepad)\r\n",
+      [
+        55,
+        88
+      ],
+      "    GetBookMediumFontInfo = EsoTrMax_BookHook_Guard.Hooked\r\n",
+      [
+        89,
+        96
+      ],
+      "EVENT_MANAGER:RegisterForEvent(\"EsoTrMax_BookHook_AL\", EVENT_ADD_ON_LOADED, WakeWatchdog)\r\nEVENT_MANAGER:RegisterForEvent(\"EsoTrMax_BookHook_PA\", EVENT_PLAYER_ACTIVATED, WakeWatchdog)\r\nEVENT_MANAGER:RegisterForEvent(\"EsoTrMax_BookHook_SB\", EVENT_SHOW_BOOK, WakeWatchdog)\r\n"
+    ]
+  },
+  "AddOns/EsoTrMax/modules/YaziTipleri.xml": {
+    "source": "AddOns/EsoTR/modules/EsoTR_FontBackup.xml",
+    "sha256": "72bcb7a6b6ae089fad493710680ae806b3d5400de4c8dc18d9b87ab443f5ff9b",
+    "kind": "lines",
+    "parts": [
+      [
+        0,
+        9
+      ],
+      "        originalFont=\"EsoTrMax/fonts/ProseAntique_Regular_tr.slug\"\r\n        backupFont=\"EsoTrMax/fonts/univers55.slug\" />\r\n",
+      [
+        11,
+        13
+      ],
+      "        originalFont=\"EsoTrMax/fonts/univers55.slug\"\r\n        backupFont=\"EsoTrMax/fonts/univers57.slug\" />\r\n",
+      [
+        15,
+        18
+      ],
+      "        originalFont=\"EsoTrMax/fonts/Handwritten_bold_tr.slug\"\r\n        backupFont=\"EsoTrMax/fonts/univers57.slug\" />\r\n",
+      [
+        20,
+        23
+      ],
+      "        originalFont=\"EsoTrMax/fonts/univers57.slug\"\r\n",
+      [
+        24,
+        41
+      ],
+      "    <BackupFont originalFont=\"$(HANDWRITTEN_BOLD_FONT)\" backupFont=\"EsoTrMax/fonts/Handwritten_bold_tr.slug\"/>\r\n",
+      [
+        42,
+        44
+      ],
+      "    <BackupFont originalFont=\"$(PROSE_ANTIQUE_FONT)\" backupFont=\"EsoTrMax/fonts/ProseAntique_Regular_tr.slug\"/>\r\n    <BackupFont originalFont=\"$(ANTIQUE_FONT)\" backupFont=\"EsoTrMax/fonts/ProseAntique_Regular_tr.slug\"/>\r\n",
+      [
+        46,
+        48
+      ],
+      "    <BackupFont originalFont=\"$(HANDWRITTEN_FONT)\" backupFont=\"EsoTrMax/fonts/Handwritten_bold_tr.slug\"/>\r\n",
+      [
+        49,
+        60
+      ]
+    ]
+  },
+  "AddOns/EsoUI/lang/tr_client.str": {
+    "source": "AddOns/EsoUI/lang/tr_client.str",
+    "sha256": "0a29332651378d1746d1b599d3f5ea5b071c6b9838eef0343073fef4f6c9a979",
+    "kind": "ui",
+    "entries": {
+      "SI_ABANDON_HOME_CAMPAIGN_FREE": "Bu değişiklik ücretsiz. Sonraki değişiklikler için ittifak puanı veya altın gerekebilir.",
+      "SI_ABANDON_MAIN_QUEST_FAIL": "Ana hikâye görevini bırakamazsın.",
+      "SI_ABANDON_QUEST_CONFIRM": "Görevi bırak",
+      "SI_ABILITYPROGRESSIONRESULT3": "Geçersiz beceri dalı.",
+      "SI_ABILITYPROGRESSIONRESULT4": "Seviyen bu yeteneği geliştirmeye yetmiyor.",
+      "SI_ABILITYPROGRESSIONRESULT5": "Bu yeteneği geliştirmek için yeterli altının yok.",
+      "SI_ABILITYPROGRESSIONRESULT6": "Bu yeteneği zaten dönüştürdün. Yeniden dönüştürmek için önce beceri puanlarını sıfırlamalısın.",
+      "SI_ABILITYPROGRESSIONRESULT7": "Bu yeteneği dönüştürmek için biraz daha geliştirmen gerekiyor.",
+      "SI_ABILITYPROGRESSIONRESULT8": "Bu yeteneği henüz dönüştürmedin.",
+      "SI_ABILITYPROGRESSIONRESULT10": "Hiç beceri puanın yok.",
+      "SI_ABILITYPROGRESSIONRESULT11": "Şu anda alt sınıfının beceri dalından yetenek satın alamazsın.",
+      "SI_ABILITY_ACTION_CLEAR_SLOT": "Yuvayı boşalt",
+      "SI_ABILITY_PURCHASE_CLASS_MASTERY": "<<1[%d Sınıf Ustalık Puanı/%d Sınıf Ustalık Puanı]>> karşılığında satın al.",
+      "SI_ACCESSIBILITY_OPTIONS_ACCESSIBILITY_MODE_TOOLTIP": "Hazır erişilebilirlik ayarlarını açar.",
+      "SI_ACCESSIBILITY_OPTIONS_ACCESSIBLE_QUICKWHEELS": "Hızlı seçim çarkını tek tuşla aç/kapat",
+      "SI_ACCESSIBILITY_OPTIONS_ACCESSIBLE_QUICKWHEELS_TOOLTIP": "Hızlı seçim çarkını tek tuşla açıp kapatabilir, çarkta kısayol tuşlarıyla gezinebilirsin.",
+      "SI_ACCESSIBILITY_OPTIONS_NARRATION_VOICE_TYPE": "Anlatıcının sesi",
+      "SI_ACCESSIBILITY_OPTIONS_NARRATION_VOICE_TYPE_TOOLTIP": "Metinleri hangi sesin okuyacağını seç.",
+      "SI_ACCESSIBILITY_OPTIONS_PLAYER_WAYPOINT_COLOR": "Harita işaretinin rengi",
+      "SI_ACCESSIBILITY_OPTIONS_PLAYER_WAYPOINT_COLOR_TOOLTIP": "Haritaya koyduğun işaretin rengini seç.",
+      "SI_ACCESSIBILITY_OPTIONS_SCREEN_NARRATION_TOOLTIP": "Menülerde gezinirken ekrandaki metni sesli okur.",
+      "SI_ACCESSIBILITY_OPTIONS_TEXT_CHAT_NARRATION_TOOLTIP": "Yazılı sohbet mesajlarını sesli okur.",
+      "SI_ACCESSIBILITY_OPTIONS_TEXT_INPUT_NARRATION": "Yazdıklarımı sesli oku",
+      "SI_ACCESSIBILITY_OPTIONS_TEXT_INPUT_NARRATION_TOOLTIP": "Yazdığın metni yapay bir sesle okur.",
+      "SI_ACCESSIBILITY_OPTIONS_ZONE_CHAT_NARRATION_TOOLTIP": "Bölge sohbetindeki mesajları sesli okur.",
+      "SI_ADDONLOADSTATE4": "Güncel değil",
+      "SI_ADDON_MANAGER_ADVANCED_UI_ERRORS": "Ayrıntılı arayüz hataları",
+      "SI_ADDON_MANAGER_AUTHOR": "Geliştirici",
+      "SI_ADDON_MANAGER_CHARACTER_SELECT_LABEL": "Ayarların uygulanacağı karakter:",
+      "SI_ADDON_MANAGER_DEPENDENCY": "Bağımlılıklar",
+      "SI_ADDON_MANAGER_DEPENDENCY_DISABLED": "<<1>> (devre dışı)",
+      "SI_ADDON_MANAGER_DEPENDENCY_MISSING": "<<1>> (eksik)",
+      "SI_ADDON_MANAGER_DEPENDENCY_TOO_LOW_VERSION": "<<1>> (güncelleme gerekiyor)",
+      "SI_ADDON_MANAGER_SECTION_LIBRARIES": "Kütüphaneler",
+      "SI_ADDON_MANAGER_VIEW_EULA": "Son kullanıcı lisans sözleşmesini göster",
+      "SI_ADD_ON_AUTHOR_LINE": "Geliştirici: <<1>>",
+      "SI_FAST_TRAVEL_DIALOG_CANT_AFFORD": "<<1>> konumuna gitmek için yeterli altının yok.\\n\\n|cffffff|t24:24:EsoUI/Art/Miscellaneous/new_icon.dds|t Bir yolgeçitten yola çıkarsan hızlı seyahat ücretsizdir.|r",
+      "SI_FAST_TRAVEL_DIALOG_MAIN_TEXT": "<<1>> konumuna gitmek istiyor musun?",
+      "SI_FAST_TRAVEL_DIALOG_RECALL_MAIN_TEXT": "<<1>> konumuna gitmek istiyor musun?\\n\\n|cffffff|t24:24:EsoUI/Art/Miscellaneous/new_icon.dds|t Bir yolgeçitten yola çıkarsan hızlı seyahat ücretsizdir.|r",
+      "SI_GAME_MENU_KEYBINDINGS": "Tuş atamaları",
+      "SI_GAME_MENU_LOGOUT": "Oturumu kapat",
+      "SI_GAME_MENU_QUIT": "Oyundan çık",
+      "SI_GAME_MENU_RESUME": "Oyuna dön",
+      "SI_GROUP_LIST_MENU_PROMOTE_TO_LEADER": "Grup lideri yap",
+      "SI_GROUP_LIST_MENU_PROMOTE_TO_LEADER_DIALOG_BODY": "<<1>> (<<X:2>>) grubun yeni lideri olsun mu?",
+      "SI_GROUP_LIST_PANEL_NO_GROUP_MESSAGE": "Grup kurmak için bir oyuncuyu davet et. Bir gruba katılmak için Etkinlik Bulucu’yu kullanabilirsin.",
+      "SI_INTERACT_OPTION_BUY_BAG_SPACE": "Çantayı genişlet",
+      "SI_INTERACT_OPTION_DISMISS_ASSISTANT": "Yardımcıyı gönder (<<1>>)",
+      "SI_INTERACT_OPTION_FAST_TRAVEL_GRAVEYARD": "Bir yolgeçide git",
+      "SI_INTERACT_OPTION_KEEP_GUILD_CLAIM": "<<1>> için hak iddia et",
+      "SI_INTERACT_OPTION_KEEP_GUILD_RELEASE": "<<1>> üzerindeki haktan vazgeç",
+      "SI_INTERACT_OPTION_STABLE": "Ahıra göz at",
+      "SI_INTERACT_OPTION_STORE": "Dükkân",
+      "SI_INTERACT_OPTION_STORE_CAPTION": "Dükkân (<<1>>)",
+      "SI_INTERACT_OPTION_STORE_CAPTION_SMUGGLER": "Dükkân (<<1>>)",
+      "SI_INTERACT_OPTION_TRADING_HOUSE": "Lonca dükkânı",
+      "SI_INTERACT_OPTION_TRADING_HOUSE_OWNER": "Lonca dükkânı (<<1>>)",
+      "SI_INVENTORY_BAG_UPGRADE_ANOUNCEMENT_DESCRIPTION": "Çantanda artık daha fazla yer var. Eski kapasite <<1>>, yeni kapasite <<2>>.",
+      "SI_INVENTORY_BAG_UPGRADE_LABEL": "Çantayı genişlet",
+      "SI_INVENTORY_BANK_UPGRADE_ANOUNCEMENT_DESCRIPTION": "Bankada artık daha fazla yerin var. Eski kapasite <<1>>, yeni kapasite <<2>>.",
+      "SI_INVENTORY_EQUIPPED_ITEM_TOOLTIP": "Bu eşyayı kuşanıyorsun.",
+      "SI_INVENTORY_ERROR_BANK_DEPOSIT_UNIQUE": "Bu eşyadan bankada zaten bir tane var. İkincisini yatıramazsın.",
+      "SI_INVENTORY_ERROR_BANK_WITHDRAW_UNIQUE": "Bu eşyadan çantanda zaten bir tane var. İkincisini taşıyamazsın.",
+      "SI_INVENTORY_ERROR_INVALID_QUANTITY_TO_DESTROY": "Yok etmek istediğin eşya sayısı elindekinden fazla.",
+      "SI_INVENTORY_ERROR_NO_ITEM_TO_UNEQUIP": "Çıkarabileceğin bir eşya yok.",
+      "SI_INVENTORY_ERROR_ONLY_ONE_MYTHIC": "Aynı anda yalnızca bir efsanevi eşya kuşanabilirsin.",
+      "SI_INVENTORY_ERROR_REQUIRED_CHAMPION_POINTS_NOT_MET_FOR_EQUIP": "Bu eşyayı kuşanmak için yeterli şampiyon puanın yok.",
+      "SI_INVENTORY_ERROR_REQUIRED_LEVEL_NOT_MET_FOR_COMPANION": "Yoldaşının seviyesi bu eşyayı kuşanmaya yetmiyor.",
+      "SI_INVENTORY_ERROR_REQUIRES_ACTIVE_COMPANION": "Bu eşyayı yalnızca yanında olan bir yoldaş kuşanabilir.",
+      "SI_INVENTORY_ERROR_UNIQUE_EQUIPPED_NOT_MET_FOR_EQUIP": "Bu eşyadan zaten bir tane kuşanıyorsun. Aynı anda ikisini kullanamazsın.",
+      "SI_INVENTORY_FURNITURE_VAULT_COMPLETELY_FULL": "Mobilya deposu: |cff0000<<1>> / <<2>>",
+      "SI_INVENTORY_FURNITURE_VAULT_REMAINING_SPACES": "Mobilya deposu: |cffffff<<1>> / <<2>>",
+      "SI_INVENTORY_HOUSE_BANK_COMPLETELY_FULL": "Ev deposu: |cff0000<<1>> / <<2>>",
+      "SI_INVENTORY_HOUSE_BANK_REMAINING_SPACES": "Ev deposu: |cffffff<<1>> / <<2>>",
+      "SI_INVENTORY_ITEM_NOT_LEARNED_ITEM_TOOLTIP": "Bu eşyayı öğrenebilir veya koleksiyonuna ekleyebilirsin.",
+      "SI_INVENTORY_LOCKED_SET_PIECE_ITEM_TOOLTIP": "Bu set parçasını koleksiyonuna ekleyebilirsin.",
+      "SI_INVENTORY_SORT_ASCENDING_TOOLTIP": "Artan sırada göster",
+      "SI_INVENTORY_SORT_DESCENDING_TOOLTIP": "Azalan sırada göster",
+      "SI_INVENTORY_TOGGLE_QUICKSLOTS": "Hızlı yuvaları göster",
+      "SI_INVENTORY_TRADE_BOP_ITEM_TOOLTIP": "Bu eşyayı sınırlı bir süre içinde takas edebilirsin.",
+      "SI_MAIL_SEND_COD": "Teslimatta ödeme",
+      "SI_MAIL_SEND_POSTAGE_HELP_TOOLTIP": "Postayla eşya göndermek için posta ücreti ödersin. Ücret, eşyaların değerine ve alıcıdan istediğin tutara göre hesaplanır.",
+      "SI_MAIL_SEND_SUCCESS": "Postan gönderildi. Alıcı: <<1>>",
+      "SI_QUEST_JOURNAL_ABANDON": "Görevi bırak",
+      "SI_QUEST_JOURNAL_COMPANION_TOOLTIP": "Bu bir yoldaş görevi.",
+      "SI_QUEST_JOURNAL_CYCLE_FOCUSED_QUEST": "İzlenen görevi değiştir",
+      "SI_QUEST_JOURNAL_DUNGEON_TOOLTIP": "Bu zindan görevi dört kişilik bir grup için tasarlandı.",
+      "SI_QUEST_JOURNAL_ENDLESS_DUNGEON_TOOLTIP": "Sonsuz Arşiv’deki bu görevi tek başına veya bir kişiyle birlikte tamamlayabilirsin.",
+      "SI_QUEST_JOURNAL_GROUP_TOOLTIP": "Bu görev için diğer oyuncuların yardımına ihtiyacın var.",
+      "SI_QUEST_JOURNAL_HOUSING_TOOLTIP": "Bu görev bir oyuncu evinde geçiyor.",
+      "SI_QUEST_JOURNAL_PUBLIC_DUNGEON_TOOLTIP": "Bu görev herkese açık bir zindanda geçiyor.",
+      "SI_QUEST_JOURNAL_QUEST_TASKS": "Görev hedefleri",
+      "SI_QUEST_JOURNAL_RAID_TOOLTIP": "Bu görev on iki kişilik bir imtihan grubu için tasarlandı.",
+      "SI_QUEST_JOURNAL_SOLO_DUNGEON_TOOLTIP": "Bu zindan görevi sen ve yoldaşın için tasarlandı.",
+      "SI_QUEST_JOURNAL_SOLO_TOOLTIP": "Bu görev tek başına oynanmak üzere tasarlandı.",
+      "SI_QUEST_JOURNAL_ZONE_STORY_TOOLTIP": "Bu görev, <<1>> bölgesinin ana hikâyesine ait."
+    }
+  },
+  "AddOns/EsoUI/lang/tr_pregame.str": {
+    "source": "AddOns/EsoUI/lang/tr_pregame.str",
+    "sha256": "c002810725916ef587a483e498e35f8a8e835e1abe8b042dbfb94caffbdb9097",
+    "kind": "ui",
+    "entries": {
+      "SI_ABILITYPROGRESSIONRESULT3": "Geçersiz beceri dalı.",
+      "SI_ABILITYPROGRESSIONRESULT4": "Seviyen bu yeteneği geliştirmeye yetmiyor.",
+      "SI_ABILITYPROGRESSIONRESULT5": "Bu yeteneği geliştirmek için yeterli altının yok.",
+      "SI_ABILITYPROGRESSIONRESULT6": "Bu yeteneği zaten dönüştürdün. Yeniden dönüştürmek için önce beceri puanlarını sıfırlamalısın.",
+      "SI_ABILITYPROGRESSIONRESULT7": "Bu yeteneği dönüştürmek için biraz daha geliştirmen gerekiyor.",
+      "SI_ABILITYPROGRESSIONRESULT8": "Bu yeteneği henüz dönüştürmedin.",
+      "SI_ABILITYPROGRESSIONRESULT10": "Hiç beceri puanın yok.",
+      "SI_ABILITYPROGRESSIONRESULT11": "Şu anda alt sınıfının beceri dalından yetenek satın alamazsın.",
+      "SI_ACCESSIBILITY_MODE_PROMPT_CONTINUE": "Devam et (erişilebilirlik modu: <<1>>)",
+      "SI_ACCESSIBILITY_MODE_PROMPT_ENABLE_LABEL": "Erişilebilirlik modunu aç",
+      "SI_ACCESSIBILITY_OPTIONS_ACCESSIBILITY_MODE_TOOLTIP": "Hazır erişilebilirlik ayarlarını açar.",
+      "SI_ACCESSIBILITY_OPTIONS_ACCESSIBLE_QUICKWHEELS": "Hızlı seçim çarkını tek tuşla aç/kapat",
+      "SI_ACCESSIBILITY_OPTIONS_ACCESSIBLE_QUICKWHEELS_TOOLTIP": "Hızlı seçim çarkını tek tuşla açıp kapatabilir, çarkta kısayol tuşlarıyla gezinebilirsin.",
+      "SI_ACCESSIBILITY_OPTIONS_NARRATION_VOICE_TYPE": "Anlatıcının sesi",
+      "SI_ACCESSIBILITY_OPTIONS_NARRATION_VOICE_TYPE_TOOLTIP": "Metinleri hangi sesin okuyacağını seç.",
+      "SI_ACCESSIBILITY_OPTIONS_PLAYER_WAYPOINT_COLOR": "Harita işaretinin rengi",
+      "SI_ACCESSIBILITY_OPTIONS_PLAYER_WAYPOINT_COLOR_TOOLTIP": "Haritaya koyduğun işaretin rengini seç.",
+      "SI_ACCESSIBILITY_OPTIONS_SCREEN_NARRATION_TOOLTIP": "Menülerde gezinirken ekrandaki metni sesli okur.",
+      "SI_ACCESSIBILITY_OPTIONS_TEXT_CHAT_NARRATION_TOOLTIP": "Yazılı sohbet mesajlarını sesli okur.",
+      "SI_ACCESSIBILITY_OPTIONS_TEXT_INPUT_NARRATION": "Yazdıklarımı sesli oku",
+      "SI_ACCESSIBILITY_OPTIONS_TEXT_INPUT_NARRATION_TOOLTIP": "Yazdığın metni yapay bir sesle okur.",
+      "SI_ACCESSIBILITY_OPTIONS_ZONE_CHAT_NARRATION_TOOLTIP": "Bölge sohbetindeki mesajları sesli okur.",
+      "SI_ADDONLOADSTATE4": "Güncel değil",
+      "SI_ADDON_MANAGER_ADVANCED_UI_ERRORS": "Ayrıntılı arayüz hataları",
+      "SI_ADDON_MANAGER_AUTHOR": "Geliştirici",
+      "SI_ADDON_MANAGER_CHARACTER_SELECT_LABEL": "Ayarların uygulanacağı karakter:",
+      "SI_ADDON_MANAGER_DEPENDENCY": "Bağımlılıklar",
+      "SI_ADDON_MANAGER_DEPENDENCY_DISABLED": "<<1>> (devre dışı)",
+      "SI_ADDON_MANAGER_DEPENDENCY_MISSING": "<<1>> (eksik)",
+      "SI_ADDON_MANAGER_DEPENDENCY_TOO_LOW_VERSION": "<<1>> (güncelleme gerekiyor)",
+      "SI_ADDON_MANAGER_SECTION_LIBRARIES": "Kütüphaneler",
+      "SI_ADDON_MANAGER_VIEW_EULA": "Son kullanıcı lisans sözleşmesini göster",
+      "SI_ADD_ON_AUTHOR_LINE": "Geliştirici: <<1>>",
+      "SI_CHARACTER_SELECT_CHAPTER_UPGRADE_REGISTER_TOOLTIP_UPGRADE_OR_CODE": "Dijital yükseltme satın almak veya ürün kodunu girmek için buraya tıkla.",
+      "SI_CHARACTER_SELECT_GAMEPAD_LOGIN_ERROR_TEXT": "Karakterin şu anda yüklenemiyor. Bağlantını kontrol edip birkaç dakika sonra tekrar dene.",
+      "SI_CHARACTER_SELECT_GAMEPAD_LOGIN_TEXT": "Karakterin yükleniyor…",
+      "SI_GAME_MENU_LOGOUT": "Oturumu kapat",
+      "SI_GAME_MENU_QUIT": "Oyundan çık"
+    }
+  },
+  "AddOns/gamedata/lang/tr.lang": {
+    "source": "AddOns/gamedata/lang/tr.lang",
+    "sha256": "63ceee5da39e110ee4841061b34f5b8bbb8ab5d6a511e7ffddf623ac4cfe6875",
+    "kind": "story",
+    "entries": [
+      {
+        "text": "Sıradaki sözleşmeni defterden al. Senden sonuç bekliyoruz.",
+        "records": [
+          [
+            251,
+            3952276,
+            0,
+            30
+          ]
+        ]
+      },
+      {
+        "text": "Aradığınız silah Leydi Virolynn’de. Kendi ellerimle teslim ettim. Huzuruna çıkmak için önce mabeyinciyle konuşmanız gerek.",
+        "records": [
+          [
+            254,
+            3952276,
+            0,
+            45
+          ]
+        ]
+      },
+      {
+        "text": "Kral Sebastien’le konuş",
+        "records": [
+          [
+            7486,
+            7949764,
+            0,
+            502
+          ]
+        ]
+      },
+      {
+        "text": "Oron’la konuş",
+        "records": [
+          [
+            7487,
+            7949764,
+            0,
+            532
+          ],
+          [
+            7488,
+            7949764,
+            0,
+            533
+          ]
+        ]
+      },
+      {
+        "text": "Kurtadamlarla ilgili ilk ipucu",
+        "records": [
+          [
+            7492,
+            7949764,
+            0,
+            646
+          ]
+        ]
+      },
+      {
+        "text": "Kurtadamlarla ilgili ikinci ipucu",
+        "records": [
+          [
+            7493,
+            7949764,
+            0,
+            647
+          ]
+        ]
+      },
+      {
+        "text": "Kurtadamlarla ilgili üçüncü ipucu",
+        "records": [
+          [
+            7494,
+            7949764,
+            0,
+            648
+          ]
+        ]
+      },
+      {
+        "text": "Kurtadamlarla ilgili dördüncü ipucu",
+        "records": [
+          [
+            7495,
+            7949764,
+            0,
+            649
+          ]
+        ]
+      },
+      {
+        "text": "Kâhin’le konuş",
+        "records": [
+          [
+            13232,
+            7949764,
+            0,
+            26170
+          ],
+          [
+            13730,
+            7949764,
+            0,
+            27159
+          ],
+          [
+            13898,
+            7949764,
+            0,
+            27511
+          ],
+          [
+            14479,
+            7949764,
+            0,
+            28751
+          ],
+          [
+            16854,
+            7949764,
+            0,
+            33587
+          ],
+          [
+            16855,
+            7949764,
+            0,
+            33589
+          ],
+          [
+            16860,
+            7949764,
+            0,
+            33597
+          ],
+          [
+            16864,
+            7949764,
+            0,
+            33602
+          ],
+          [
+            16866,
+            7949764,
+            0,
+            33604
+          ],
+          [
+            16868,
+            7949764,
+            0,
+            33607
+          ],
+          [
+            16891,
+            7949764,
+            0,
+            33644
+          ],
+          [
+            16999,
+            7949764,
+            0,
+            33929
+          ],
+          [
+            19363,
+            7949764,
+            0,
+            38807
+          ],
+          [
+            22091,
+            7949764,
+            0,
+            45506
+          ],
+          [
+            22098,
+            7949764,
+            0,
+            45514
+          ],
+          [
+            22105,
+            7949764,
+            0,
+            45521
+          ],
+          [
+            22468,
+            7949764,
+            0,
+            46263
+          ],
+          [
+            43219,
+            7949764,
+            0,
+            84498
+          ]
+        ]
+      },
+      {
+        "text": "Lyris Titanborn’la konuş",
+        "records": [
+          [
+            13233,
+            7949764,
+            0,
+            26173
+          ],
+          [
+            13404,
+            7949764,
+            0,
+            26467
+          ],
+          [
+            13793,
+            7949764,
+            0,
+            27292
+          ],
+          [
+            13899,
+            7949764,
+            0,
+            27512
+          ],
+          [
+            14481,
+            7949764,
+            0,
+            28757
+          ],
+          [
+            16849,
+            7949764,
+            0,
+            33582
+          ],
+          [
+            17648,
+            7949764,
+            0,
+            35302
+          ],
+          [
+            18878,
+            7949764,
+            0,
+            37936
+          ],
+          [
+            22084,
+            7949764,
+            0,
+            45497
+          ],
+          [
+            22093,
+            7949764,
+            0,
+            45508
+          ],
+          [
+            22095,
+            7949764,
+            0,
+            45510
+          ],
+          [
+            32175,
+            7949764,
+            0,
+            64590
+          ],
+          [
+            32176,
+            7949764,
+            0,
+            64594
+          ],
+          [
+            32180,
+            7949764,
+            0,
+            64598
+          ],
+          [
+            32189,
+            7949764,
+            0,
+            64607
+          ],
+          [
+            32195,
+            7949764,
+            0,
+            64615
+          ],
+          [
+            32205,
+            7949764,
+            0,
+            64626
+          ],
+          [
+            32257,
+            7949764,
+            0,
+            64694
+          ],
+          [
+            32291,
+            7949764,
+            0,
+            64742
+          ],
+          [
+            32322,
+            7949764,
+            0,
+            64845
+          ],
+          [
+            32335,
+            7949764,
+            0,
+            64869
+          ],
+          [
+            32347,
+            7949764,
+            0,
+            64884
+          ],
+          [
+            32356,
+            7949764,
+            0,
+            64911
+          ],
+          [
+            32372,
+            7949764,
+            0,
+            64936
+          ],
+          [
+            32374,
+            7949764,
+            0,
+            64941
+          ],
+          [
+            32394,
+            7949764,
+            0,
+            64974
+          ],
+          [
+            32412,
+            7949764,
+            0,
+            65017
+          ],
+          [
+            32418,
+            7949764,
+            0,
+            65046
+          ],
+          [
+            32421,
+            7949764,
+            0,
+            65049
+          ],
+          [
+            32430,
+            7949764,
+            0,
+            65058
+          ],
+          [
+            32443,
+            7949764,
+            0,
+            65073
+          ],
+          [
+            32454,
+            7949764,
+            0,
+            65095
+          ],
+          [
+            32526,
+            7949764,
+            0,
+            65249
+          ],
+          [
+            32545,
+            7949764,
+            0,
+            65277
+          ],
+          [
+            32556,
+            7949764,
+            0,
+            65294
+          ],
+          [
+            32564,
+            7949764,
+            0,
+            65328
+          ],
+          [
+            32567,
+            7949764,
+            0,
+            65333
+          ],
+          [
+            32573,
+            7949764,
+            0,
+            65341
+          ],
+          [
+            32579,
+            7949764,
+            0,
+            65349
+          ],
+          [
+            32595,
+            7949764,
+            0,
+            65375
+          ],
+          [
+            32627,
+            7949764,
+            0,
+            65431
+          ],
+          [
+            32650,
+            7949764,
+            0,
+            65466
+          ],
+          [
+            32704,
+            7949764,
+            0,
+            65553
+          ],
+          [
+            32869,
+            7949764,
+            0,
+            65836
+          ],
+          [
+            33009,
+            7949764,
+            0,
+            66056
+          ],
+          [
+            33048,
+            7949764,
+            0,
+            66109
+          ],
+          [
+            33359,
+            7949764,
+            0,
+            66634
+          ],
+          [
+            33526,
+            7949764,
+            0,
+            66949
+          ],
+          [
+            33529,
+            7949764,
+            0,
+            66953
+          ],
+          [
+            33663,
+            7949764,
+            0,
+            67161
+          ],
+          [
+            33790,
+            7949764,
+            0,
+            67332
+          ],
+          [
+            33797,
+            7949764,
+            0,
+            67353
+          ],
+          [
+            33887,
+            7949764,
+            0,
+            67479
+          ],
+          [
+            33934,
+            7949764,
+            0,
+            67570
+          ],
+          [
+            34108,
+            7949764,
+            0,
+            67865
+          ],
+          [
+            34189,
+            7949764,
+            0,
+            67978
+          ],
+          [
+            34191,
+            7949764,
+            0,
+            67986
+          ],
+          [
+            34279,
+            7949764,
+            0,
+            68118
+          ],
+          [
+            34369,
+            7949764,
+            0,
+            68266
+          ],
+          [
+            43731,
+            7949764,
+            0,
+            85629
+          ]
+        ]
+      },
+      {
+        "text": "Kâhin’i bekle",
+        "records": [
+          [
+            16861,
+            7949764,
+            0,
+            33598
+          ],
+          [
+            22088,
+            7949764,
+            0,
+            45503
+          ]
+        ]
+      },
+      {
+        "text": "Kâhin’i takip et",
+        "records": [
+          [
+            16862,
+            7949764,
+            0,
+            33599
+          ],
+          [
+            16867,
+            7949764,
+            0,
+            33605
+          ]
+        ]
+      },
+      {
+        "text": "Kâhin’e yaklaş",
+        "records": [
+          [
+            19226,
+            7949764,
+            0,
+            38546
+          ]
+        ]
+      },
+      {
+        "text": "Coldharbour’dan bir kaçış yolu bul",
+        "records": [
+          [
+            22077,
+            7949764,
+            0,
+            45486
+          ],
+          [
+            22081,
+            7949764,
+            0,
+            45492
+          ]
+        ]
+      },
+      {
+        "text": "Lyris Titanborn’u takip et",
+        "records": [
+          [
+            22079,
+            7949764,
+            0,
+            45490
+          ],
+          [
+            22083,
+            7949764,
+            0,
+            45496
+          ],
+          [
+            22099,
+            7949764,
+            0,
+            45515
+          ],
+          [
+            22115,
+            7949764,
+            0,
+            45533
+          ]
+        ]
+      },
+      {
+        "text": "Kâhin’in hücresini bul",
+        "records": [
+          [
+            22089,
+            7949764,
+            0,
+            45504
+          ]
+        ]
+      },
+      {
+        "text": "Kâhin’in hücresine ulaş",
+        "records": [
+          [
+            22121,
+            7949764,
+            0,
+            45541
+          ],
+          [
+            22122,
+            7949764,
+            0,
+            45542
+          ]
+        ]
+      },
+      {
+        "text": "Hayırsever’le konuş",
+        "records": [
+          [
+            27145,
+            7949764,
+            0,
+            55575
+          ],
+          [
+            27163,
+            7949764,
+            0,
+            55602
+          ],
+          [
+            27164,
+            7949764,
+            0,
+            55603
+          ]
+        ]
+      },
+      {
+        "text": "Kapüşonlu Yabancı’yla konuş",
+        "records": [
+          [
+            27148,
+            7949764,
+            0,
+            55579
+          ],
+          [
+            27149,
+            7949764,
+            0,
+            55580
+          ],
+          [
+            27150,
+            7949764,
+            0,
+            55581
+          ]
+        ]
+      },
+      {
+        "text": "Kâhin^M",
+        "records": [
+          [
+            53033,
+            8290981,
+            0,
+            24761
+          ],
+          [
+            58642,
+            8290981,
+            0,
+            33117
+          ],
+          [
+            59929,
+            8290981,
+            0,
+            35002
+          ],
+          [
+            62611,
+            8290981,
+            0,
+            38465
+          ],
+          [
+            62624,
+            8290981,
+            0,
+            38478
+          ],
+          [
+            63007,
+            8290981,
+            0,
+            38972
+          ],
+          [
+            66802,
+            8290981,
+            0,
+            43714
+          ],
+          [
+            68623,
+            8290981,
+            0,
+            45952
+          ],
+          [
+            68707,
+            8290981,
+            0,
+            46063
+          ],
+          [
+            69924,
+            8290981,
+            0,
+            47689
+          ],
+          [
+            69950,
+            8290981,
+            0,
+            47721
+          ],
+          [
+            70058,
+            8290981,
+            0,
+            47856
+          ],
+          [
+            70405,
+            8290981,
+            0,
+            48299
+          ],
+          [
+            70982,
+            8290981,
+            0,
+            48993
+          ],
+          [
+            71159,
+            8290981,
+            0,
+            49235
+          ],
+          [
+            71170,
+            8290981,
+            0,
+            49250
+          ],
+          [
+            71405,
+            8290981,
+            0,
+            49562
+          ],
+          [
+            72604,
+            8290981,
+            0,
+            51058
+          ],
+          [
+            78319,
+            8290981,
+            0,
+            62542
+          ]
+        ]
+      },
+      {
+        "text": "Kapüşonlu Yabancı",
+        "records": [
+          [
+            55221,
+            8290981,
+            0,
+            28146
+          ],
+          [
+            88341,
+            8290981,
+            0,
+            77372
+          ]
+        ]
+      },
+      {
+        "text": "Kâhin",
+        "records": [
+          [
+            64987,
+            8290981,
+            0,
+            41614
+          ]
+        ]
+      },
+      {
+        "text": "Aklımda tutarım. Revir nerede?",
+        "records": [
+          [
+            153919,
+            20958740,
+            0,
+            467
+          ]
+        ]
+      },
+      {
+        "text": "Cesedin üzerinden tek sayfalık bir not çıktı.",
+        "records": [
+          [
+            161008,
+            21337012,
+            0,
+            286
+          ]
+        ]
+      },
+      {
+        "text": "Ahknara’yla ekibi doğudan yaklaşacak. Sen onlara destek vereceksin.\n\n— General Serien",
+        "records": [
+          [
+            161026,
+            21337012,
+            0,
+            308
+          ]
+        ]
+      },
+      {
+        "text": "Adamlarından birkaçını sızma ekibini korumakla görevlendir. Ahknara bu işin en iyisi ama onun bile desteğe ihtiyacı var.\n\n— General Serien",
+        "records": [
+          [
+            161027,
+            21337012,
+            0,
+            309
+          ]
+        ]
+      },
+      {
+        "text": "Doğrusu biraz da benim suçum. Julien’e en başta boş yere umut verdim. Aradığım kişinin o olmadığını biliyordum. Zavallı çocuğa daha fazla eziyet etmeyeceğim.",
+        "records": [
+          [
+            202467,
+            55049764,
+            0,
+            2
+          ]
+        ]
+      },
+      {
+        "text": "Seni pek buralarda görmem, yabancı. Her zamanki müşterilerimden değilsin.",
+        "records": [
+          [
+            202468,
+            55049764,
+            0,
+            3
+          ]
+        ]
+      },
+      {
+        "text": "Buyurun, nasıl yardımcı olabilirim?",
+        "records": [
+          [
+            202472,
+            55049764,
+            0,
+            153
+          ]
+        ]
+      },
+      {
+        "text": "Burası gerçek mi? Yoksa bu da bir oyun mu? Karanlığın içeri sızmasına izin vermeyeceğim…\n\nDur, bu kez gerçek, değil mi? Sen gerçeksin. Beni sen mi uyandırdın?",
+        "records": [
+          [
+            202475,
+            55049764,
+            0,
+            476
+          ]
+        ]
+      },
+      {
+        "text": "Bana inanıp güvendiğiniz için sağ olun. Bunu unutmayacağım.",
+        "records": [
+          [
+            202476,
+            55049764,
+            0,
+            482
+          ]
+        ]
+      },
+      {
+        "text": "Bir yanım ölü, bir yanım diri. Yine de Reezal-Jul’un kötülüğü daha fazla yayılmasın diye elimden geleni yapacağım.\n\nLütfen asamı bulun. Bana bu fırsatı verin.",
+        "records": [
+          [
+            202477,
+            55049764,
+            0,
+            498
+          ]
+        ]
+      },
+      {
+        "text": "Burada olan biten ne varsa anlattım. Daha fazlasını öğrenmek istiyorsan surlarda devriye gezen Ruh Muhafızlarına sor.",
+        "records": [
+          [
+            202478,
+            55049764,
+            0,
+            508
+          ]
+        ]
+      },
+      {
+        "text": "İşaretini verdiğinde saldırmaya hazır olacağız.",
+        "records": [
+          [
+            202479,
+            55049764,
+            0,
+            519
+          ]
+        ]
+      },
+      {
+        "text": "Ödümü kopardın! İnsanın arkasından öyle sessizce yaklaşılır mı?",
+        "records": [
+          [
+            202481,
+            55049764,
+            0,
+            523
+          ]
+        ]
+      },
+      {
+        "text": "Yıllarca kendime sordum: Doğru olanı mı yaptım? Askerlerimi kurtarayım derken Kral Ranser’ın lanetini yaymasına yardım etmişim.\n\nO gün doğru mu yaptım, yanlış mı, artık kefaretimi ödedim. Lanet kalktı. Ölüler sonunda huzur bulabilir.",
+        "records": [
+          [
+            202482,
+            55049764,
+            0,
+            532
+          ]
+        ]
+      },
+      {
+        "text": "Ben neye bulaştım böyle? Savaşta ölürsem vebali senin boynuna.",
+        "records": [
+          [
+            202483,
+            55049764,
+            0,
+            533
+          ]
+        ]
+      },
+      {
+        "text": "Ne kadar da safmışım. Ben kimim ki Guendeline’le boy ölçüşeyim?\n\nUmarım Julien’in kıymetini bilir de onu mutlu eder. Julien iyi bir adam. Guendeline bunun farkında mı, bilmem.",
+        "records": [
+          [
+            202484,
+            55049764,
+            0,
+            536
+          ]
+        ]
+      },
+      {
+        "text": "Yenilmek yetmezmiş gibi bir de kralı teslim olmaya zorlayacağız. Hâlâ inanamıyorum.\n\nAma kazanamayacağımız bir savaş uğruna adamlarımdan canlarını vermelerini isteyemem.",
+        "records": [
+          [
+            202485,
+            55049764,
+            0,
+            541
+          ]
+        ]
+      },
+      {
+        "text": "Öz kardeşi S’rashi’ye sırt çevirdi ama sen ona el uzattın. S’rashi sana minnettar.\n\nŞimdi S’rashi Gece Yarısı Birliği’nin başındaki adama borcunu ödeyip postu kurtarabilir, değil mi?",
+        "records": [
+          [
+            202486,
+            55049764,
+            0,
+            542
+          ]
+        ]
+      },
+      {
+        "text": "Anlaşılan davet leydimizin umduğu gibi geçmedi.\n\nDoğrusunu istersen benim işime gelir.",
+        "records": [
+          [
+            202487,
+            55049764,
+            0,
+            543
+          ]
+        ]
+      },
+      {
+        "text": "Ziyafet bitti galiba, ha?\n\nBenim için hava hoş. Zaten berbattı.",
+        "records": [
+          [
+            202488,
+            55049764,
+            0,
+            544
+          ]
+        ]
+      },
+      {
+        "text": "Ne olur, yaklaşma! Açlıktan ölüyorum. Canını yakmak istemem!",
+        "records": [
+          [
+            202491,
+            55049764,
+            0,
+            599
+          ]
+        ]
+      },
+      {
+        "text": "Gitmeye hazır mısın, ölümlü? Ya kâbuslarına adım atmaya?",
+        "records": [
+          [
+            202493,
+            55049764,
+            0,
+            640
+          ]
+        ]
+      },
+      {
+        "text": "Neler çektik… Şimdiyse bunca şeyin ardından daha yapacak çok iş var gibi geliyor.",
+        "records": [
+          [
+            202494,
+            55049764,
+            0,
+            665
+          ]
+        ]
+      },
+      {
+        "text": "Bu iş bitince paramı verseler iyi olur. Lanbaar’ın arabası hâlâ tıka basa dolu görünüyor.",
+        "records": [
+          [
+            202495,
+            55049764,
+            0,
+            719
+          ]
+        ]
+      },
+      {
+        "text": "İ-İnanamıyorum! Seni anladı ve… basbayağı kaçtı!",
+        "records": [
+          [
+            202497,
+            55049764,
+            0,
+            753
+          ]
+        ]
+      },
+      {
+        "text": "Sana minnettar olmam gerektiğini biliyorum. Gerçi benim hayatımda pek bir şey değişmedi.\n\nYine de Alcaire için yaptıklarına teşekkür ederim.",
+        "records": [
+          [
+            202498,
+            55049764,
+            0,
+            834
+          ]
+        ]
+      },
+      {
+        "text": "Sai’yi nerede tuttuklarını biri öğrenebilirse o da Kâhin’dir. Onu bulacağız.",
+        "records": [
+          [
+            206276,
+            55049764,
+            0,
+            7900
+          ]
+        ]
+      },
+      {
+        "text": "Burası özel mülk. Kaybol! Dur, bir yarı dev mi o? Yoksa… Lyris Titanborn mu?",
+        "records": [
+          [
+            209254,
+            55049764,
+            0,
+            12460
+          ]
+        ]
+      },
+      {
+        "text": "<Bu kilitli kasa Lyris Titanborn’a ait.>",
+        "records": [
+          [
+            211838,
+            55049764,
+            0,
+            17199
+          ]
+        ]
+      },
+      {
+        "text": "Hey, sen! Lyris Titanborn’dan haber getirdim.",
+        "records": [
+          [
+            217489,
+            55049764,
+            1,
+            12539
+          ]
+        ]
+      },
+      {
+        "text": "Sen, oradaki! Bana tarif ettikleri kişiye benziyorsun.\n\nLyris Titanborn’dan sana bir haber var.",
+        "records": [
+          [
+            217704,
+            55049764,
+            1,
+            13039
+          ]
+        ]
+      },
+      {
+        "text": "Kâhin’i tuttukları yer uzak değil. Haydi!",
+        "records": [
+          [
+            220648,
+            55049764,
+            2,
+            5438
+          ]
+        ]
+      },
+      {
+        "text": "Kâhin’le Abnur Tharn hakkında konuşurken sizi duydum.",
+        "records": [
+          [
+            221770,
+            55049764,
+            2,
+            7900
+          ]
+        ]
+      },
+      {
+        "text": "Sen Kâhin’le konuş. Ben biraz soluklanayım. Uzun bir gündü.",
+        "records": [
+          [
+            245530,
+            55049764,
+            24,
+            7623
+          ]
+        ]
+      },
+      {
+        "text": "Rahip Marcell sesleniyor: Ayrı düşersek bu ateş çanağının başında buluşalım. Etrafta o kadar çok yaşayan ölü var ki tek başıma baş edemem.",
+        "records": [
+          [
+            400479,
+            115740052,
+            0,
+            45
+          ]
+        ]
+      },
+      {
+        "text": "Rahip Marcell sesleniyor: Şimdi de şu saldırıyı nasıl durduracağımıza bakalım.",
+        "records": [
+          [
+            400480,
+            115740052,
+            0,
+            46
+          ]
+        ]
+      },
+      {
+        "text": "Biz sürülerimizle geçiniriz. Onlar olmasa çoktan yok olup gitmiştik.",
+        "records": [
+          [
+            468296,
+            149328292,
+            0,
+            34
+          ]
+        ]
+      },
+      {
+        "text": "Balıklar oltaya vurmuyor. Suda bir terslik sezmiş olmalılar. Herhâlde açığa kaçtılar.",
+        "records": [
+          [
+            468297,
+            149328292,
+            0,
+            36
+          ]
+        ]
+      },
+      {
+        "text": "Bergama’ya yeni geldim. Anlaşılan burada yabancı görünce pek sevinmeyenler var.",
+        "records": [
+          [
+            468299,
+            149328292,
+            0,
+            206
+          ]
+        ]
+      },
+      {
+        "text": "Açlıktan gözümün önünde hayaller uçuşuyor. Kim var orada?\n\nSen en iyisi buradan git. Umut kalmadı. Hepimizin sonu geldi!",
+        "records": [
+          [
+            468301,
+            149328292,
+            0,
+            263
+          ]
+        ]
+      },
+      {
+        "text": "Rün ustası Ashton yıllardır bu işi yapıyor. Belki de onlarca yıldır. Rünlerle parşömenlere ne büyük güçler işlenebileceğini kim bilir?",
+        "records": [
+          [
+            468302,
+            149328292,
+            0,
+            273
+          ]
+        ]
+      },
+      {
+        "text": "Ne olur, benimle konuşma. Ustabaşılar bizi izliyor.",
+        "records": [
+          [
+            468303,
+            149328292,
+            0,
+            275
+          ]
+        ]
+      },
+      {
+        "text": "Hâlimin ne kadar kötü olduğunu anladığını sanmıyorum. Gerçi belki sen her gün böyle yaşıyorsundur…",
+        "records": [
+          [
+            468305,
+            149328292,
+            0,
+            281
+          ]
+        ]
+      },
+      {
+        "text": "Bacaklarım… Çok acıyor.",
+        "records": [
+          [
+            468308,
+            149328292,
+            0,
+            304
+          ]
+        ]
+      },
+      {
+        "text": "Rahatsız edilmek ister gibi bir hâlim mi var?",
+        "records": [
+          [
+            468310,
+            149328292,
+            0,
+            308
+          ]
+        ]
+      },
+      {
+        "text": "Evet, yabancı? Ne vardı?",
+        "records": [
+          [
+            468312,
+            149328292,
+            0,
+            310
+          ]
+        ]
+      },
+      {
+        "text": "Tanışıyor muyuz? Hayır mı? Öyleyse başka kapıya.",
+        "records": [
+          [
+            468314,
+            149328292,
+            0,
+            314
+          ]
+        ]
+      },
+      {
+        "text": "Pakt’tan önce böyle bir şeye göz yumulmazdı. Arilen hâlâ hayatta olurdu!",
+        "records": [
+          [
+            468317,
+            149328292,
+            0,
+            320
+          ]
+        ]
+      },
+      {
+        "text": "Kâhin bir ahmak. Sen de peşinden gittiğine göre ondan beterisin.",
+        "records": [
+          [
+            526627,
+            149328292,
+            8,
+            1492
+          ]
+        ]
+      },
+      {
+        "text": "Ne düşündüğünü biliyorum. Ayaklarıma bakıp durma da yola koyul. Kasabanın güneybatısında bir grup cadı bulacaksın.",
+        "records": [
+          [
+            813475,
+            200879108,
+            0,
+            19
+          ]
+        ]
+      },
+      {
+        "text": "Benim Pierric’im mi? Peki ben ne yapacağım? Doktor evden çıkmamı yasakladı ama derdimin ne olduğunu kendisi de bilmiyor… Ayakta duracak hâlim yok…",
+        "records": [
+          [
+            813476,
+            200879108,
+            0,
+            20
+          ]
+        ]
+      },
+      {
+        "text": "Ne istiyorsun? Önümde uzun, çetin bir iş var. Dikkatimi dağıtma.",
+        "records": [
+          [
+            813477,
+            200879108,
+            0,
+            21
+          ],
+          [
+            813643,
+            200879108,
+            0,
+            266
+          ],
+          [
+            813646,
+            200879108,
+            0,
+            269
+          ]
+        ]
+      },
+      {
+        "text": "Evet… Haklısın tabii. Geri dönmeliyim. Az önce bana ne oldu, bilmiyorum…",
+        "records": [
+          [
+            813478,
+            200879108,
+            0,
+            22
+          ],
+          [
+            813644,
+            200879108,
+            0,
+            267
+          ]
+        ]
+      },
+      {
+        "text": "Benim adıma Doktor Severain’le konuşur musunuz? Pierric’e yardım edeceksem önce derdimin ne olduğunu öğrenmem gerek!",
+        "records": [
+          [
+            813480,
+            200879108,
+            0,
+            25
+          ]
+        ]
+      },
+      {
+        "text": "Kız kardeşimi yıllar önce bir ayı öldürdü.",
+        "records": [
+          [
+            813481,
+            200879108,
+            0,
+            26
+          ]
+        ]
+      },
+      {
+        "text": "Ah, Guen… Ondan bir şey sakladığım yok. Ama durumu malum. Emin olmadan teşhis koyamam. Gereken maddeyi getirirseniz tetkikleri tamamlayabilirim.",
+        "records": [
+          [
+            813482,
+            200879108,
+            0,
+            28
+          ]
+        ]
+      },
+      {
+        "text": "Ah, evet… Kusuruma bakma ama gerçekten söylediğin kişi misin, anlamak için seni bir sınamam gerek… DİKKAT ET!",
+        "records": [
+          [
+            813483,
+            200879108,
+            0,
+            29
+          ]
+        ]
+      },
+      {
+        "text": "Hah! Son malzeme de geldi. Beni sürgüne gönderdiklerine yakında pişman olacaklar. Şimdi genç Pierric’le ilgilenme vakti.",
+        "records": [
+          [
+            813484,
+            200879108,
+            0,
+            32
+          ]
+        ]
+      },
+      {
+        "text": "Arkadaşlarının sandığı gibi tasasız bir kahraman değildi. Ulorion Tarikatı onu aralarına çekmiş olabilir. İşlerine gelince insanı nasıl ikna edeceklerini iyi bilirler.",
+        "records": [
+          [
+            813485,
+            200879108,
+            0,
+            34
+          ]
+        ]
+      },
+      {
+        "text": "Eskiden öyleydi. İki gece önce nöbetteyken ortadan kayboldu. İşin tuhafı, hiç alarm verilmedi. Pierric kadar tetikte birini zor bulursun.\n\nKorkarım başına kötü bir şey geldi.",
+        "records": [
+          [
+            813487,
+            200879108,
+            0,
+            37
+          ]
+        ]
+      },
+      {
+        "text": "Sen kimsin? Korumamı niye öldürdün? Ne istiyorsun?",
+        "records": [
+          [
+            813488,
+            200879108,
+            0,
+            38
+          ]
+        ]
+      },
+      {
+        "text": "Lafı uzatma, asker. Çabuk söyle.",
+        "records": [
+          [
+            813489,
+            200879108,
+            0,
+            39
+          ]
+        ]
+      },
+      {
+        "text": "Saldırı başlayınca saklandım. Tarikatçıların mağara duvarını kırıp arkasındaki tapınağa girdiğini gördüm. Sonra girişi mühürlediler.",
+        "records": [
+          [
+            813490,
+            200879108,
+            0,
+            41
+          ]
+        ]
+      },
+      {
+        "text": "Cesursun ama insaflısın da. Görünüşe göre bu pazarlıkta başka seçeneğim yok… Peki. Al.",
+        "records": [
+          [
+            813491,
+            200879108,
+            0,
+            48
+          ]
+        ]
+      },
+      {
+        "text": "Ne? Habercim emirlerimi iletmediyse yandı! Al, bunu yüzbaşına götür. Çabuk!",
+        "records": [
+          [
+            813493,
+            200879108,
+            0,
+            50
+          ]
+        ]
+      },
+      {
+        "text": "Ölmek zorunda olman yazık. Taht’ın senin gibi kurnaz adamlara ihtiyacı var. Muhafızlar!",
+        "records": [
+          [
+            813494,
+            200879108,
+            0,
+            51
+          ]
+        ]
+      },
+      {
+        "text": "Savaşçılar Loncası’ndanım. Madenlerin dışında ufak tefek işler yaparım. Ama o kadar tarikatçıyla tek başıma baş edemezdim. Bazen geri çekilirsin ki yarın yine savaşabilesin.",
+        "records": [
+          [
+            813495,
+            200879108,
+            0,
+            52
+          ]
+        ]
+      },
+      {
+        "text": "Ağları parçalarsak koçbaşıyla tapınağa girip onları durdurabiliriz.\n\nHazır olunca ağlara var gücünle vur! Bizi durdurmaya kalkacaklardır. Her şeye hazırlıklı ol.",
+        "records": [
+          [
+            813496,
+            200879108,
+            0,
+            53
+          ]
+        ]
+      },
+      {
+        "text": "Tapınağa koçbaşıyla girdiler. Duvarı yıktıktan sonra koçbaşını işlemez hâle getirdiler. Beni korursan onu yeniden çalıştırabilirim sanırım.",
+        "records": [
+          [
+            813497,
+            200879108,
+            0,
+            54
+          ]
+        ]
+      },
+      {
+        "text": "Grayborne’u terk etmezsem beni öldüreceklermiş, öyle mi?\n\nO Roche kininden gözü dönmüş bir ahmak! Benim kimseye zararım dokunmaz. İnanmıyorsan köydekilere sor.",
+        "records": [
+          [
+            813499,
+            200879108,
+            0,
+            62
+          ]
+        ]
+      },
+      {
+        "text": "Yalvarırım, beni ele verme! Karnımı doyurmaya çalışıyorum. Kampta hayat nasıl, bilmiyorsun ki. Bırak gideyim, bir daha yapmam. Söz!",
+        "records": [
+          [
+            813500,
+            200879108,
+            0,
+            63
+          ]
+        ]
+      },
+      {
+        "text": "Annemle babam mı? Benim… kimsem yok. Öbür çocuklarla kampta kalıyorum. Rahibe Murk neye ihtiyacımız varsa veriyor. Görmek ister misin?",
+        "records": [
+          [
+            813502,
+            200879108,
+            0,
+            65
+          ]
+        ]
+      },
+      {
+        "text": "Kâhin sana Beş Yoldaş’ın hikâyesini anlatmadı mı?",
+        "records": [
+          [
+            823840,
+            200879108,
+            0,
+            23343
+          ]
+        ]
+      },
+      {
+        "text": "Kâhin mi? Seninle konuştu mu? Ne dedi?",
+        "records": [
+          [
+            830580,
+            200879108,
+            0,
+            32922
+          ]
+        ]
+      },
+      {
+        "text": "İşin bitince oyalanma. Kâhin yolu bilir ama gözü kulağı sen olacaksın. Onu koru.",
+        "records": [
+          [
+            835316,
+            200879108,
+            0,
+            40448
+          ],
+          [
+            835320,
+            200879108,
+            0,
+            40454
+          ]
+        ]
+      },
+      {
+        "text": "Pierric’in tarikatlara bulaştığını duydun mu? Bir şey biliyor musun?",
+        "records": [
+          [
+            952437,
+            228103012,
+            0,
+            18
+          ]
+        ]
+      },
+      {
+        "text": "Beni Guendeline gönderdi. Ondan bir şey sakladığını düşünüyor.",
+        "records": [
+          [
+            952441,
+            228103012,
+            0,
+            28
+          ]
+        ]
+      },
+      {
+        "text": "Godwin gönderdi. Pierric yanında mı diye soruyor.",
+        "records": [
+          [
+            952444,
+            228103012,
+            0,
+            37
+          ]
+        ]
+      },
+      {
+        "text": "Engizisyoncu Roche’un emri var. Grayborne’u terk etmezsen idam edileceksin.",
+        "records": [
+          [
+            952449,
+            228103012,
+            0,
+            62
+          ]
+        ]
+      },
+      {
+        "text": "Demek aradığım hırsız sensin.",
+        "records": [
+          [
+            952450,
+            228103012,
+            0,
+            63
+          ]
+        ]
+      },
+      {
+        "text": "Aurore Bagot siz misiniz? Beni kocanız Tristan gönderdi. Sizi Aldcroft’a götüreceğim.",
+        "records": [
+          [
+            952452,
+            228103012,
+            0,
+            70
+          ]
+        ]
+      },
+      {
+        "text": "Crosswych muhafızlarına katılacak, askerlikten anlayan biri lazım…",
+        "records": [
+          [
+            952454,
+            228103012,
+            0,
+            74
+          ]
+        ]
+      },
+      {
+        "text": "Söyle Varik, görevine ne kadar bağlısın?",
+        "records": [
+          [
+            952455,
+            228103012,
+            0,
+            81
+          ]
+        ]
+      },
+      {
+        "text": "Ruhlarla uğraşan bir münzeviden söz ettiler. Onu tanıyor musun?",
+        "records": [
+          [
+            952459,
+            228103012,
+            0,
+            91
+          ],
+          [
+            952461,
+            228103012,
+            0,
+            93
+          ]
+        ]
+      },
+      {
+        "text": "Gitme vakti geldi, Odette. Burada kalamazsın.",
+        "records": [
+          [
+            952463,
+            228103012,
+            0,
+            95
+          ]
+        ]
+      },
+      {
+        "text": "Şehir dışında nöbetçilerin bir kampı var. Oraya götürmek için biraz tıbbi malzeme arıyorum.",
+        "records": [
+          [
+            952464,
+            228103012,
+            0,
+            99
+          ]
+        ]
+      },
+      {
+        "text": "Engizisyoncu, Lord Ranser’ın öldürülmesi hakkında ne biliyorsunuz?",
+        "records": [
+          [
+            952467,
+            228103012,
+            0,
+            106
+          ]
+        ]
+      },
+      {
+        "text": "Guendeline, doktorunla konuştum. Hamile olduğunu doğruladı.",
+        "records": [
+          [
+            952469,
+            228103012,
+            0,
+            109
+          ],
+          [
+            952527,
+            228103012,
+            0,
+            262
+          ]
+        ]
+      },
+      {
+        "text": "Benim. Beni Kâhin yolladı, seni arıyordum.",
+        "records": [
+          [
+            957639,
+            228103012,
+            0,
+            21879
+          ],
+          [
+            961808,
+            228103012,
+            0,
+            34530
+          ]
+        ]
+      },
+      {
+        "text": "Yani Kâhin başından beri İmparator muydu?",
+        "records": [
+          [
+            959793,
+            228103012,
+            0,
+            28038
+          ]
+        ]
+      },
+      {
+        "text": "Kâhin bana Ruh Patlaması’nı bir görüde gösterdi. Sen o günü nasıl hatırlıyorsun?",
+        "records": [
+          [
+            962801,
+            228103012,
+            0,
+            37176
+          ]
+        ]
+      },
+      {
+        "text": "Bu tüneller Göz Kuleleri’ne çıkıyor. Gözcüleri orada bulacağız.",
+        "records": [
+          [
+            204112,
+            55049764,
+            0,
+            5438
+          ],
+          [
+            835325,
+            200879108,
+            0,
+            40470
+          ]
+        ]
+      },
+      {
+        "text": "Gözcüler birbirine bağlı. Birini yok edersek ötekilerin de gözü bir süreliğine kör olur.",
+        "records": [
+          [
+            213284,
+            55049764,
+            1,
+            5438
+          ]
+        ]
+      },
+      {
+        "text": "Lanet olsun! Gözcü’yü yok edince şu koruma büyülerini tetiklemiş olmalıyız. İçeri girmenin başka bir yolunu bulmamız gerek.\n\nDur bakalım… Belki Cadwell bize yardım eder.",
+        "records": [
+          [
+            237025,
+            55049764,
+            7,
+            5438
+          ]
+        ]
+      },
+      {
+        "text": "Gel. Çapanın bağlandığı yere yetişmeliyiz!",
+        "records": [
+          [
+            237045,
+            55049764,
+            7,
+            5633
+          ]
+        ]
+      },
+      {
+        "text": "Ne fark eder? Daha fazla bekleyemeyiz. Ayini yapmalıyız. Kalıntı, artık karar verme vakti.",
+        "records": [
+          [
+            412240,
+            115740052,
+            0,
+            20092
+          ]
+        ]
+      },
+      {
+        "text": "Bir düşman yaklaşıyor. Onu yere ser!",
+        "records": [
+          [
+            412243,
+            115740052,
+            0,
+            20098
+          ]
+        ]
+      },
+      {
+        "text": "Sai, devam edebilecek misin?",
+        "records": [
+          [
+            412244,
+            115740052,
+            0,
+            20099
+          ]
+        ]
+      },
+      {
+        "text": "Kaygılanma, Kar Zambağım. Ben Kızılmuhafız’ım. Biz dağ bambusuna benzeriz. Göründüğümüzden çok daha sağlam, çok daha esneğiz.",
+        "records": [
+          [
+            412245,
+            115740052,
+            0,
+            20100
+          ]
+        ]
+      },
+      {
+        "text": "Bir düşman daha yolumuzu kesiyor. İşini çabuk bitir.",
+        "records": [
+          [
+            412249,
+            115740052,
+            0,
+            20104
+          ]
+        ]
+      },
+      {
+        "text": "Gaddarlık Tanrısı kaçtığını biliyor. Acele et!",
+        "records": [
+          [
+            412250,
+            115740052,
+            0,
+            20105
+          ]
+        ]
+      },
+      {
+        "text": "Sizi de bizim için yaptığınızı da asla unutmayacağız, Majesteleri.",
+        "records": [
+          [
+            412251,
+            115740052,
+            0,
+            20106
+          ]
+        ]
+      },
+      {
+        "text": "Kar Zambağım, hayır… Yapma bunu. Yalvarırım.",
+        "records": [
+          [
+            412252,
+            115740052,
+            0,
+            20107
+          ]
+        ]
+      },
+      {
+        "text": "Sai, ben… Seni hiç unutmayacağım. Bu işi bitireceğiz, yemin ederim.",
+        "records": [
+          [
+            412253,
+            115740052,
+            0,
+            20108
+          ]
+        ]
+      },
+      {
+        "text": "Şurada dur, Kalıntı. Sıkı tutun.",
+        "records": [
+          [
+            412263,
+            115740052,
+            0,
+            20119
+          ]
+        ]
+      },
+      {
+        "text": "Çabuk, merdivenlerden yukarı! Çapanın bağlandığı yere ulaşmalıyız!",
+        "records": [
+          [
+            412264,
+            115740052,
+            0,
+            20120
+          ]
+        ]
+      },
+      {
+        "text": "Mannimarco ne yaptıysa bizi birbirimize düşürmek için yaptı. O tuzağa düşmeyelim. Omuz omuza verince neler başardığımızı gördünüz.",
+        "records": [
+          [
+            412277,
+            115740052,
+            0,
+            20133
+          ]
+        ]
+      },
+      {
+        "text": "Senden böyle iyimser sözler beklemezdim, Titanborn. Şu sözünü bir yastığa işletsem mi acaba?",
+        "records": [
+          [
+            412279,
+            115740052,
+            0,
+            20135
+          ]
+        ]
+      },
+      {
+        "text": "Ruh Patlaması’ndan sonra Beş Yoldaş’tan biri, Sai Sahan, Kralların Muskası’nı alıp kaçtı. Kâhin’e göre Tamriel ile Oblivion arasındaki perdede açılan yırtığı kapatabilecek tek şey o muska.",
+        "records": [
+          [
+            818558,
+            200879108,
+            0,
+            14866
+          ]
+        ]
+      },
+      {
+        "text": "Yaşarken adım Gjalder’di. Lyris’in babasıyım. Ruhumu yattığı yerden koparıp bu lanet yere getirdiler. Daedralar bana öldürüldüğüm anı tekrar tekrar yaşatıyor. Bu işkencenin hiç bitmeyeceğini sanmıştım.",
+        "records": [
+          [
+            822860,
+            200879108,
+            0,
+            21909
+          ]
+        ]
+      },
+      {
+        "text": "Abnur Tharn yine ortaya çıktı. İçime doğuyor, olacaklarda sandığımızdan büyük bir rolü var. Hayrımıza mı olur, şerrimize mi, onu kestiremiyorum.\n\nKüreyi bana bırak. Onun yardımıyla Sai Sahan’ın yerini bulabilirim.",
+        "records": [
+          [
+            823839,
+            200879108,
+            0,
+            23341
+          ]
+        ]
+      },
+      {
+        "text": "Nereden başlasam? Anlatacak o kadar çok şey var ki.",
+        "records": [
+          [
+            823841,
+            200879108,
+            0,
+            23344
+          ]
+        ]
+      },
+      {
+        "text": "Sen onu, seni öldürüp ruhunu çalan adam olarak tanıdın. Oysa o zamanlar İmparator Varen’in en güvendiği danışmanıydı. Varen’i Kralların Muskası’nı aramaya ikna eden de Mannimarco’ydu.",
+        "records": [
+          [
+            823842,
+            200879108,
+            0,
+            23345
+          ]
+        ]
+      },
+      {
+        "text": "Varen ejderha kanı taşıyan imparatorlardan değildi. Alessia’nın soyundan gelmiyordu.\n\nMannimarco muskanın bunu değiştirebileceğini söyledi. Muskayla bir ayin yapacak, Varen’i gerçek bir Ejderdoğan’a dönüştürecekti.",
+        "records": [
+          [
+            823843,
+            200879108,
+            0,
+            23346
+          ]
+        ]
+      },
+      {
+        "text": "İki yıldan fazla aradık. Sonunda muskayı bulup ayini yapmak için Cyrodiil’e döndük.\n\nMeğer Mannimarco bize tuzak kurmuş. Ayinde açığa çıkan büyü korkunç bir patlamaya yol açtı. Varen’i kaybettik. Sai Sahan’la ben de kanun kaçağı ilan edildik.",
+        "records": [
+          [
+            823844,
+            200879108,
+            0,
+            23347
+          ]
+        ]
+      },
+      {
+        "text": "Mannimarco, İhtiyarlar Konseyi’ni Abnur Tharn’ın kızı Clivia’yı naip imparatoriçe olarak tanımaya ikna etti. Ama tahtın arkasında ipleri çeken Mannimarco’ydu.\n\nSai Sahan’la ben saklandık. Başımıza ödül konmuştu.",
+        "records": [
+          [
+            823845,
+            200879108,
+            0,
+            23348
+          ]
+        ]
+      },
+      {
+        "text": "Abnur Tharn, İhtiyarlar Konseyi’nin başşansölyesi. Kendi kızının, yani naip imparatoriçenin de başdanışmanı. Bir de Mannimarco’ya dalkavukluk eder.",
+        "records": [
+          [
+            823846,
+            200879108,
+            0,
+            23349
+          ]
+        ]
+      },
+      {
+        "text": "İmparator Varen, Kralların Muskası denen kayıp bir emaneti bulmak için yola çıkarken bizi de yanına seçti.\n\nBeş kişiydik: Varen, ben, Sai Sahan adında bir Kızılmuhafız, Abnur Tharn ve o hain Mannimarco.",
+        "records": [
+          [
+            823847,
+            200879108,
+            0,
+            23350
+          ]
+        ]
+      },
+      {
+        "text": "Tharn için önce ailesiyle İmparatorluk gelir. Onları koruma uğruna yapmayacağı kalleşlik yoktur.\n\nSolucan Tarikatı’nın derdi başka, orası belli. Tharn onlara asla güvenmez. Ama onlara sırt çevirecek kadar da yürekli değil.",
+        "records": [
+          [
+            823848,
+            200879108,
+            0,
+            23351
+          ]
+        ]
+      },
+      {
+        "text": "Belki. Ama ona ne verebiliriz ki? Adam tanrılardan zengin!",
+        "records": [
+          [
+            823849,
+            200879108,
+            0,
+            23353
+          ]
+        ]
+      },
+      {
+        "text": "Biz, ruhlarını… Entrikalar Tanrısı’na kaptıranlardan geriye kalanlarız. Onun gerçek adını burada ağzıma almaya cesaret edemem.\n\nBiz Ruhu Çalınmışlar, Coldharbour’da sonsuza dek köleliğe mahkûmuz. En azından bir işe yaradığımız sürece.",
+        "records": [
+          [
+            824415,
+            200879108,
+            0,
+            24099
+          ]
+        ]
+      },
+      {
+        "text": "Şehirde imparatorluk kıyafetlerimle dolaşacak değilim ya!\n\nZevkimi bu kadar dert etmene duygulandım ama konu bu değil. Seni buraya bir sebeple çağırdım. Bir sonraki adımımıza karar verebilmek için daha çok şey öğrenmeliyiz.",
+        "records": [
+          [
+            827017,
+            200879108,
+            0,
+            27906
+          ]
+        ]
+      },
+      {
+        "text": "Başımıza bütün bu felaketleri o pek sevdiğin kâhin imparatorun açtığını artık anlamışsındır. Ne olduysa onun yüzünden oldu.",
+        "records": [
+          [
+            827020,
+            200879108,
+            0,
+            27910
+          ]
+        ]
+      },
+      {
+        "text": "Ruh Patlaması’nın ardından ortalık karışınca Sahan, Kralların Muskası’nı çalıp İmparatorluk Şehri’nden kaçtı. O emanete ihtiyacımız var. Şimdi nerede olduğunu yalnızca o biliyor.",
+        "records": [
+          [
+            827021,
+            200879108,
+            0,
+            27911
+          ]
+        ]
+      },
+      {
+        "text": "Kabul, Mannimarco istediği zaman insanı pekâlâ etkisi altına alır. Kralların Muskası’yla Varen’in soyunu değiştirebileceğimizi söylediğinde hepimiz ona inandık.",
+        "records": [
+          [
+            827022,
+            200879108,
+            0,
+            27912
+          ]
+        ]
+      },
+      {
+        "text": "Coldharbour’da Varen’i kurtardın, hayatını sana borçlu. O da karşılığında hem kimliğini hem Ruh Patlaması’ndaki payını senden gizledi. En başından beri seni parmağında oynattı.\n\nBence asıl soru şu: Sen Varen’i neden suçlamıyorsun?",
+        "records": [
+          [
+            827023,
+            200879108,
+            0,
+            27913
+          ]
+        ]
+      },
+      {
+        "text": "Varen eskisi gibi beş yoldaşı bir araya getirmek istiyor. O köhne tomarlarındaki bir kehanet böyle buyuruyormuş.\n\nBatıl inanç işte. Ama bir konuda hakkı var: Sai Sahan’ı bulmalıyız.",
+        "records": [
+          [
+            827024,
+            200879108,
+            0,
+            27914
+          ]
+        ]
+      },
+      {
+        "text": "Mannimarco’nun adamları onu yakalayıp gizlice bir yere götürmüş. Nerede tutulduğunu öğrenmemiz gerek.",
+        "records": [
+          [
+            827025,
+            200879108,
+            0,
+            27915
+          ]
+        ]
+      },
+      {
+        "text": "Mannimarco en gizli belgelerini Grahtwood’un derinlerinde, Wormroot Depths harabelerine saklıyor. Orası Daedra’ya tapanların gizli ini. Gidip bir iz arayacağız.",
+        "records": [
+          [
+            827026,
+            200879108,
+            0,
+            27916
+          ]
+        ]
+      },
+      {
+        "text": "Bir zamanlar öyleydim. Artık değilim. Adım Varen Aquilarios.",
+        "records": [
+          [
+            827118,
+            200879108,
+            0,
+            28029
+          ]
+        ]
+      },
+      {
+        "text": "Bildiğim tek şey şu, Kalıntı: Senin bu işte bir yerin var. Tomarlar, senin yazgının Beş Yoldaş’ınkiyle iç içe geçtiğini gösterdi.",
+        "records": [
+          [
+            828585,
+            200879108,
+            0,
+            30015
+          ]
+        ]
+      },
+      {
+        "text": "Mannimarco, Varen’i kandırıp kadim ahdi bozdurdu. Oblivion’la Nirn arasındaki perde o zaman yırtıldı. Kadim Tomarlar bu olaya Ruh Patlaması adını verir. Molag Bal bu sayede Nirn’de yaşayanların ruhlarını bedenlerinden koparabildi.",
+        "records": [
+          [
+            828819,
+            200879108,
+            0,
+            30308
+          ]
+        ]
+      },
+      {
+        "text": "Tharn hâlâ İhtiyarlar Konseyi’nin başşansölyesi. Kızı Clivia da naip sıfatıyla tahtta oturuyor. Ama asıl güç Mannimarco’nun ve Solucan Tarikatı’nın elinde.",
+        "records": [
+          [
+            828820,
+            200879108,
+            0,
+            30310
+          ]
+        ]
+      },
+      {
+        "text": "Varen ortadan kayboldu. O kargaşada Sai Sahan, Kralların Muskası’nı alıp kaçtı. Mannimarco ise Lyris’i yakalatıp Molag Bal’ın hüküm sürdüğü Coldharbour’a gönderdi.",
+        "records": [
+          [
+            828821,
+            200879108,
+            0,
+            30311
+          ]
+        ]
+      },
+      {
+        "text": "Bir bakıma. Zihnime girmeni istiyorum. Gel, geçmişten sahnelerin arasında birlikte yürüyelim. Bizi buraya, şu ana hangi olayların getirdiğini kendi gözlerinle gör.",
+        "records": [
+          [
+            828822,
+            200879108,
+            0,
+            30312
+          ]
+        ]
+      },
+      {
+        "text": "Öyle. Ama acele etmeyelim. Nereye varmak istediğimizi bilmezsek hangi yolu tutarsak tutalım boşuna yürürüz.\n\nGideceğimiz yeri anlamak için önce geçmişi konuşmalıyız.",
+        "records": [
+          [
+            828823,
+            200879108,
+            0,
+            30313
+          ]
+        ]
+      },
+      {
+        "text": "Beş Yoldaş, Kralların Muskası denen kadim bir emaneti arayan maceracılardı. Umutları, muskayı bulup Ejderha Tanrısı Akatosh’u önderlerini bir Ejderdoğan olarak kabul etmeye razı etmekti.",
+        "records": [
+          [
+            828824,
+            200879108,
+            0,
+            30314
+          ]
+        ]
+      },
+      {
+        "text": "Bu kör ihtiyarın gevezeliğini yeterince dinledin. Artık Beş Yoldaş’la tanışma, başlarına ne geldiğini kendi gözlerinle görme vakti.",
+        "records": [
+          [
+            828825,
+            200879108,
+            0,
+            30316
+          ]
+        ]
+      },
+      {
+        "text": "Ejderdoğanların damarlarında ejderha kanı dolaşır. Onlar da ölümlüdür ama yazgılarında büyük işler vardır.\n\nDerler ki İmparatorluk Şehri’ndeki Ebedî Ejderha Ateşlerini yalnızca gerçek bir Ejderdoğan yakabilir.",
+        "records": [
+          [
+            828826,
+            200879108,
+            0,
+            30317
+          ]
+        ]
+      },
+      {
+        "text": "Geleneğe göre Yakut Taht üzerinde hak iddia edebilmek için Ejderdoğan olmak gerekir. Ancak o zaman bir imparatorun hükmetme hakkını tanrılardan aldığı kabul edilir.\n\nVaren, Cyrodiil’i fethedip tahta oturdu. Ama Ejderdoğan olmazsa halkın onu hep tahtı gasbeden adam olarak hatırlamasından korkuyordu.",
+        "records": [
+          [
+            828828,
+            200879108,
+            0,
+            30319
+          ]
+        ]
+      },
+      {
+        "text": "Beş Yoldaş’ın her biri hüneri ve cesaretiyle seçilmişti. Her birinin ayrı bir görevi vardı.\n\nHangisinden söz etmemi istersin?",
+        "records": [
+          [
+            828829,
+            200879108,
+            0,
+            30321
+          ]
+        ]
+      },
+      {
+        "text": "Lyris’le tanıştın. Kuzeyden, Skyrim’in buz tutmuş topraklarından gelen bir Nord savaşçısıdır. Soyunda dev kanı olduğu söylenir. Varen gücünü ve sadakatini bildiğinden onu kendisine koruma seçti.",
+        "records": [
+          [
+            828830,
+            200879108,
+            0,
+            30322
+          ]
+        ]
+      },
+      {
+        "text": "Sai Sahan, kuşaklardır kılıç ustaları yetiştiren soylu bir Kızılmuhafız ailesinden geliyordu. Varen’i ve İhtiyarlar Konseyi’ni koruyan Ejderha Muhafızları’nın başındaydı. Yolculukta Lyris’in görevi Varen’i korumaktı. Sai ise hepimizden sorumluydu.",
+        "records": [
+          [
+            828831,
+            200879108,
+            0,
+            30323
+          ]
+        ]
+      },
+      {
+        "text": "Tharnlar, Cyrodiil’in en nüfuzlu ailelerindendir. Ailenin reisi Abnur, İhtiyarlar Konseyi’nin başında. Hem kudretli bir savaş büyücüsü hem de kurnaz bir siyasetçi. Yıllar önce Varen onun öğütleri sayesinde imparatorluk tahtını ele geçirdi.",
+        "records": [
+          [
+            828832,
+            200879108,
+            0,
+            30324
+          ]
+        ]
+      },
+      {
+        "text": "Felaket. Savaş, salgın, diz çökmüş bir dünya.\n\nŞimdi izle. Bir insanın kibrinin dünyamızı nasıl görülmedik bir tehlikeyle karşı karşıya bıraktığını gör.",
+        "records": [
+          [
+            828833,
+            200879108,
+            0,
+            30325
+          ]
+        ]
+      },
+      {
+        "text": "Hain Mannimarco. En büyük düşmanımız. Bu dünyanın gördüğü en güçlü ölüçağıran. Solucan Tarikatı, Tamriel’in her köşesine sızıp kök saldığı yeri çürütüyor. Birazdan göreceğin ayini yapmaya Varen’i ikna eden oydu.",
+        "records": [
+          [
+            828834,
+            200879108,
+            0,
+            30326
+          ]
+        ]
+      },
+      {
+        "text": "Sensin, dostum. Bizi birbirimize bağlayan sensin.\n\nÖvgülerle başını şişirmeyeyim. Büyük bir savaşçısın, güvendiğimiz bir dostsun. Sana bir teklifimiz var.",
+        "records": [
+          [
+            828835,
+            200879108,
+            0,
+            30327
+          ]
+        ]
+      },
+      {
+        "text": "İmparator Varen, Beş Yoldaş’ı ilk kez bir araya getirdiğinde bir hayali vardı. Tamriel’de herkes tek sancak altında, özgürce ve korkmadan yaşayabilsin istiyordu.",
+        "records": [
+          [
+            828836,
+            200879108,
+            0,
+            30328
+          ]
+        ]
+      },
+      {
+        "text": "Beş Yoldaş başaramadı. İçimizden biri, Solucan Kralı Mannimarco, bize ihanet etti. Sonra ne olduysa o tek adamın ihanetinden oldu.\n\nŞimdi yaptığımız yanlışı düzeltmek için dördümüz yeniden bir aradayız. Ama yazgı beşinci bir yoldaş ister.",
+        "records": [
+          [
+            828837,
+            200879108,
+            0,
+            30329
+          ]
+        ]
+      },
+      {
+        "text": "Beşinci yoldaşımız sen ol. O gün yanımızda senin gibi bir yiğit olmalıydı.\n\nÖyle ciddi bakma. Bu daha çok bir gelenek sayılır. Ama gel… şu ihtiyar askerin gönlünü hoş tut.",
+        "records": [
+          [
+            828838,
+            200879108,
+            0,
+            30332
+          ]
+        ]
+      },
+      {
+        "text": "Son savaşta Beş Yoldaş’a sen önderlik etmelisin. Bu işi sonuna kadar götürmek için hepimiz canımızı vermeye hazırız.\n\nKralların Muskası’nı kullanarak sana Daedra Prensi’nin karşısına çıkabilecek gücü vermeyi düşünüyoruz.",
+        "records": [
+          [
+            829216,
+            200879108,
+            0,
+            30855
+          ]
+        ]
+      },
+      {
+        "text": "Bir zamanlar imparatorumu korumaya ant içtim ve onu koruyamadım. Şimdi benim yerime canını vermesine razı olamam. Bunu Lyris’ten, Kar Zambağım'dan da isteyemem. Benim için ne kadar değerli olduğunu kendisi bile bilmez.\n\nNe olur, bu onuru bana bırak.",
+        "records": [
+          [
+            829439,
+            200879108,
+            0,
+            31158
+          ]
+        ]
+      },
+      {
+        "text": "Yeniden karşılaşmak yazgımızsa yolumuz elbet kesişir.\n\nBana gelince… Dünya beni unutsa daha iyi. Tamriel’in uzun tarihinde hüzünlü bir dipnot olarak kalayım. Daha fazlasını hak etmiyorum.",
+        "records": [
+          [
+            830144,
+            200879108,
+            0,
+            32244
+          ]
+        ]
+      },
+      {
+        "text": "Şimdi ne olacak dersin? Anlaşılan senin yapacak daha işin var. Bize gelince…\n\nÇok şey gördük dostum, çok şey yaşadık. Sanırım bizim için gitme vakti.",
+        "records": [
+          [
+            830145,
+            200879108,
+            0,
+            32245
+          ]
+        ]
+      },
+      {
+        "text": "Sai’yle birkaç gün önce konuştuk. İkimiz de sağ çıkarsak ne yaparız diye. Onunla Kılıçlar Manastırı’na dönüp orayı yeniden ayağa kaldırmalarına yardım etmek istiyorum.",
+        "records": [
+          [
+            830147,
+            200879108,
+            0,
+            32247
+          ]
+        ]
+      },
+      {
+        "text": "Belki bir gün. Tamriel’den silinip gitmiyorum ya!\n\nBurada karşılaşmazsak da Sovngarde’da sana bir yer vardır. Benden önce varırsan bana bir kupa soğuk bal şarabı ayır.",
+        "records": [
+          [
+            830148,
+            200879108,
+            0,
+            32249
+          ]
+        ]
+      },
+      {
+        "text": "Kar Zambağım gitti. Yasını tutacağım. Ama henüz vazifem bitmedi.\n\nEfendim Varen’le Kılıçlar Manastırı’na dönüp onarıma yardım edeceğiz. Sonra kendimi yeni bir kuşak kılıç ustası yetiştirmeye adayacağım.",
+        "records": [
+          [
+            830150,
+            200879108,
+            0,
+            32251
+          ]
+        ]
+      },
+      {
+        "text": "Kim bilir? Bildiğim tek şey, bu yaranın kapanması için zamana ihtiyacım olduğu. Kar Zambağım’ın ölümünden seni sorumlu tutmaktan kendimi alamıyorum. Belki sana haksızlık ediyorum. O karar senin olduğu kadar onundu. Ama içimden geçen bu.",
+        "records": [
+          [
+            830152,
+            200879108,
+            0,
+            32254
+          ]
+        ]
+      },
+      {
+        "text": "Gerçek, kötü adamları her zaman korkutur. Mannimarco ihanetini açığa vurmamdan korktu. Nirn’in ne kadar savunmasız olduğu duyulursa efendisinin planları da bozulabilirdi. Molag Bal işini şansa bırakmaz.\n\nGel, biraz yürüyelim.",
+        "records": [
+          [
+            830312,
+            200879108,
+            0,
+            32487
+          ]
+        ]
+      },
+      {
+        "text": "Beş Yoldaş hakkındaki gerçeği öğrenince dikkat çekmeden birkaç soru sordum. Demek yeterince dikkatli davranmamışım. Mannimarco izini sürdüğümü duyunca beni kaçırıp Coldharbour’a götürdü. Sen beni kurtarana dek orada tutsaktım.",
+        "records": [
+          [
+            830313,
+            200879108,
+            0,
+            32488
+          ]
+        ]
+      },
+      {
+        "text": "Cadwell, Ruhu Çalınmışlar’ın en yaşlısı.\n\nYıllarca işkence görenlerin çoğu aklını yitirir, yabanileşir. Cadwell öyle değil. O daha Tamriel’den ayrılmadan keçileri kaçırmış. Zırdelidir ama kimseye kötülüğü dokunmaz. Tanışınca anlarsın.",
+        "records": [
+          [
+            830443,
+            200879108,
+            0,
+            32720
+          ],
+          [
+            835321,
+            200879108,
+            0,
+            40457
+          ]
+        ]
+      },
+      {
+        "text": "Aramızda bir bağ var. Zihnimi topladığımda onun gözlerinden görebiliyorum. Varlığımı seziyor ve bu onu öfkeden deliye döndürüyor.\n\nSen Lyris’i kurtarmak için dökümhaneye girdiğinde dikkatini üzerime çekeceğim. Bir süre seni göremeyecek.",
+        "records": [
+          [
+            830570,
+            200879108,
+            0,
+            32908
+          ]
+        ]
+      },
+      {
+        "text": "Hah! Tam Kâhin’den bekleyeceğim laflar.\n\nO da burada tutsak. Bir anlığına bile olsa seninle konuşmak için büyük tehlikeyi göze almış. Demek ki bana yardım edebileceğini düşünüyor.",
+        "records": [
+          [
+            830581,
+            200879108,
+            0,
+            32923
+          ]
+        ]
+      },
+      {
+        "text": "Molag Bal’ın büyüyle yarattığı varlıklar. Coldharbour’da olan biteni onların gözünden görüyor.\n\nGözcüler birbirine bağlı. Birini yok edersek ötekiler de kör olur. Şansımız varsa onlar yeniden görene kadar Kâhin’i kurtarırız.",
+        "records": [
+          [
+            830586,
+            200879108,
+            0,
+            32934
+          ],
+          [
+            835324,
+            200879108,
+            0,
+            40469
+          ]
+        ]
+      },
+      {
+        "text": "Bilmem. Belki kuvvet kullanırız. Ne yapıp edip bir yol bulacağız.\n\nSen yine de gözünü dört aç. Molag Bal, Gözcüleri başıboş bırakacak değil ya.",
+        "records": [
+          [
+            830588,
+            200879108,
+            0,
+            32937
+          ],
+          [
+            835323,
+            200879108,
+            0,
+            40468
+          ]
+        ]
+      },
+      {
+        "text": "Cadwell dünyayı nasıl görmek isterse öyle görür. Ona sorarsan Coldharbour harika bir yer. Ne de olsa evi burası. Her köşesini avucunun içi gibi bilir.\n\nGenelde ırmak kıyısında olur. Gel, bulalım.",
+        "records": [
+          [
+            830797,
+            200879108,
+            0,
+            33278
+          ],
+          [
+            835322,
+            200879108,
+            0,
+            40459
+          ]
+        ]
+      },
+      {
+        "text": "Onu buradan kaçıracağız tabii! Bu işte bana el uzatan herkese ihtiyacım var.\n\nBizi eve götürebilecek tek kişi o kör ihtiyar. Tamriel buradan çok uzakta.",
+        "records": [
+          [
+            831714,
+            200879108,
+            0,
+            34703
+          ],
+          [
+            835318,
+            200879108,
+            0,
+            40450
+          ]
+        ]
+      },
+      {
+        "text": "Bu hücreden çıkmanın tek bir yolu var. İçeridekinin yerini canlı biri alacak. Kâhin çıksın diye ben onun yerine geçeceğim.",
+        "records": [
+          [
+            835315,
+            200879108,
+            0,
+            40447
+          ]
+        ]
+      },
+      {
+        "text": "Keşke başka yolu olsa. Ama… burada kalbi atan başka birini görüyor musun? Molag Bal’ı durduramazsak sevdiğimiz kim varsa, neyimiz varsa hepsini yok edecek.",
+        "records": [
+          [
+            835317,
+            200879108,
+            0,
+            40449
+          ]
+        ]
+      },
+      {
+        "text": "Keşke başka yolu olsa. Burada kalbi atan başka kim var, söylesene? Molag Bal’ı durduramazsak sevdiğimiz kim varsa, neyimiz varsa hepsini yok edecek.",
+        "records": [
+          [
+            835319,
+            200879108,
+            0,
+            40453
+          ]
+        ]
+      },
+      {
+        "text": "Onları bana bir görüde gösterdi. Bir de senden dinlemek isterim.",
+        "records": [
+          [
+            875215,
+            204987124,
+            0,
+            23343
+          ]
+        ]
+      },
+      {
+        "text": "Beş Yoldaş’ın hikâyesini bir de sen anlatır mısın?",
+        "records": [
+          [
+            875216,
+            204987124,
+            0,
+            23344
+          ],
+          [
+            875224,
+            204987124,
+            0,
+            23353
+          ]
+        ]
+      },
+      {
+        "text": "Varen’in muskaya neden ihtiyacı vardı?",
+        "records": [
+          [
+            875217,
+            204987124,
+            0,
+            23345
+          ]
+        ]
+      },
+      {
+        "text": "Peki sonra ne oldu?",
+        "records": [
+          [
+            875218,
+            204987124,
+            0,
+            23346
+          ]
+        ]
+      },
+      {
+        "text": "Ya ondan sonra?",
+        "records": [
+          [
+            875219,
+            204987124,
+            0,
+            23347
+          ]
+        ]
+      },
+      {
+        "text": "Abnur Tharn nasıl biri?",
+        "records": [
+          [
+            875220,
+            204987124,
+            0,
+            23348
+          ]
+        ]
+      },
+      {
+        "text": "Tharn, Solucan Tarikatı’yla çalışmaktan pek hoşnut görünmüyordu.",
+        "records": [
+          [
+            875221,
+            204987124,
+            0,
+            23349
+          ]
+        ]
+      },
+      {
+        "text": "Mannimarco hakkında başka ne anlatabilirsin?",
+        "records": [
+          [
+            875222,
+            204987124,
+            0,
+            23350
+          ]
+        ]
+      },
+      {
+        "text": "Peki ya bu işten onun da bir çıkarı olsa?",
+        "records": [
+          [
+            875223,
+            204987124,
+            0,
+            23351
+          ]
+        ]
+      },
+      {
+        "text": "Mannimarco onu kandırdı. Suç onun değildi.",
+        "records": [
+          [
+            877613,
+            204987124,
+            0,
+            27910
+          ]
+        ]
+      },
+      {
+        "text": "Öyleyse Varen’i niye suçluyorsun?",
+        "records": [
+          [
+            877615,
+            204987124,
+            0,
+            27912
+          ]
+        ]
+      },
+      {
+        "text": "Bu Beş Yoldaş kimdi?",
+        "records": [
+          [
+            878821,
+            204987124,
+            0,
+            30015
+          ]
+        ]
+      },
+      {
+        "text": "Varen neden Ejderdoğan olmak istiyordu?",
+        "records": [
+          [
+            878822,
+            204987124,
+            0,
+            30016
+          ]
+        ]
+      },
+      {
+        "text": "Öteki yoldaşlara ne oldu?",
+        "records": [
+          [
+            879022,
+            204987124,
+            0,
+            30308
+          ]
+        ]
+      },
+      {
+        "text": "Peki sen Coldharbour’a nasıl düştün?",
+        "records": [
+          [
+            879023,
+            204987124,
+            0,
+            30310
+          ]
+        ]
+      },
+      {
+        "text": "Ya Abnur Tharn’la Mannimarco?",
+        "records": [
+          [
+            879024,
+            204987124,
+            0,
+            30311
+          ]
+        ]
+      },
+      {
+        "text": "Tarih dersi mi vereceksin?",
+        "records": [
+          [
+            879025,
+            204987124,
+            0,
+            30313
+          ]
+        ]
+      },
+      {
+        "text": "Ejderdoğan mı?",
+        "records": [
+          [
+            879026,
+            204987124,
+            0,
+            30314
+          ]
+        ]
+      },
+      {
+        "text": "Başlarında kim vardı?",
+        "records": [
+          [
+            879027,
+            204987124,
+            0,
+            30317
+          ]
+        ]
+      },
+      {
+        "text": "Öteki yoldaşlardan da söz eder misin?",
+        "records": [
+          [
+            879028,
+            204987124,
+            0,
+            30319
+          ]
+        ]
+      },
+      {
+        "text": "Lyris Titanborn nasıl biriydi?",
+        "records": [
+          [
+            879029,
+            204987124,
+            0,
+            30321
+          ],
+          [
+            879031,
+            204987124,
+            0,
+            30323
+          ]
+        ]
+      },
+      {
+        "text": "Sai Sahan nasıl biriydi?",
+        "records": [
+          [
+            879030,
+            204987124,
+            0,
+            30322
+          ],
+          [
+            879032,
+            204987124,
+            0,
+            30324
+          ]
+        ]
+      },
+      {
+        "text": "Ayini yaptıklarında ne oldu?",
+        "records": [
+          [
+            879033,
+            204987124,
+            0,
+            30326
+          ]
+        ]
+      },
+      {
+        "text": "Beş Yoldaş’ın sonuncusu olarak aranıza katılmak benim için onur.",
+        "records": [
+          [
+            879037,
+            204987124,
+            0,
+            30332
+          ]
+        ]
+      },
+      {
+        "text": "Hücremde tuhaf biri belirdi. Paçavralara sarınmış bir ihtiyardı.",
+        "records": [
+          [
+            880309,
+            204987124,
+            0,
+            32716
+          ]
+        ]
+      },
+      {
+        "text": "Aklını kaçırmış biri bize nasıl yardım edecek ki?",
+        "records": [
+          [
+            880311,
+            204987124,
+            0,
+            32720
+          ]
+        ]
+      },
+      {
+        "text": "Kralların Muskası’nı nasıl ele geçireceğiz?",
+        "records": [
+          [
+            880314,
+            204987124,
+            0,
+            32726
+          ]
+        ]
+      },
+      {
+        "text": "Kâhin’in hücresine girmeye çalışıyoruz. Kapıya mühür vurulmuş.",
+        "records": [
+          [
+            880317,
+            204987124,
+            0,
+            32730
+          ]
+        ]
+      },
+      {
+        "text": "Peki bütün bunları nasıl aşacağız?",
+        "records": [
+          [
+            880318,
+            204987124,
+            0,
+            32733
+          ]
+        ]
+      },
+      {
+        "text": "Girişi nerede bulacağız?",
+        "records": [
+          [
+            880319,
+            204987124,
+            0,
+            32735
+          ]
+        ]
+      },
+      {
+        "text": "Yapma, Lyris. Başka bir yolu olmalı.",
+        "records": [
+          [
+            880360,
+            204987124,
+            0,
+            32809
+          ]
+        ]
+      },
+      {
+        "text": "Onu korurum, söz.",
+        "records": [
+          [
+            880365,
+            204987124,
+            0,
+            32819
+          ],
+          [
+            880366,
+            204987124,
+            0,
+            32820
+          ]
+        ]
+      },
+      {
+        "text": "Lyris sana neden Kâhin diyor?",
+        "records": [
+          [
+            880386,
+            204987124,
+            0,
+            32857
+          ]
+        ]
+      },
+      {
+        "text": "Daedra çapaları mı?",
+        "records": [
+          [
+            880389,
+            204987124,
+            0,
+            32863
+          ]
+        ]
+      },
+      {
+        "text": "Bilmiyor. Mannimarco ona işkence ediyor. Kralların Muskası’nın peşinde.",
+        "records": [
+          [
+            880897,
+            204987124,
+            0,
+            34037
+          ]
+        ]
+      },
+      {
+        "text": "Abnur Tharn’ın bir suretini de gördük. Lyris’e yardım etmeye çalıştı.",
+        "records": [
+          [
+            880898,
+            204987124,
+            0,
+            34038
+          ]
+        ]
+      }
+    ]
+  }
+}

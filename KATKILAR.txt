@@ -1,0 +1,5 @@
+EsoTrMax yerel sürümü
+
+Temel Türkçe çeviri ESOTR 1.0.7 projesinden gelir. Temel eklentinin yazarları XANTOS-TR (Ramazan Uslu) ve BALGAMOV'dur. Özgün kaynaklardaki yazar imzaları korunmuştur. Görev ve arayüz düzenlemeleri, grafik profilleri ve oyun içi FPS karşılaştırması önceki yerel paketten aktarılmıştır.
+
+LibAddonMenu-2.0 bağımsız bir kütüphanedir. Yazar ve lisans bilgileri AddOns/LibAddonMenu-2.0 altında yer alır. The Elder Scrolls Online, ZeniMax'ın oyunudur. Bu topluluk paketi resmî değildir.
