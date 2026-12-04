@@ -2,17 +2,17 @@
 
 The Elder Scrolls Online’ın Windows sürümünde Türkçe görev diyalogları, oyun içi grafik profilleri ve FPS karşılaştırması.
 
-**[Elle kurulum ZIP’ini indir](https://github.com/szrurer/EsoTrMax/releases/download/v2.0.0-preview.3/EsoTrMax-2.0.0-preview.3-Manual.zip)** · [Kuruculu Windows ZIP’i](https://github.com/szrurer/EsoTrMax/releases/download/v2.0.0-preview.3/EsoTrMax-2.0.0-preview.3-Windows.zip) · [Kararlı sürüm 1.0.0](https://github.com/szrurer/EsoTrMax/releases/tag/v1.0.0)
+**[Elle kurulum ZIP’ini indir](https://github.com/szrurer/EsoTrMax/releases/download/v2.0.0-preview.4/EsoTrMax-2.0.0-preview.4-Manual.zip)** · [Kuruculu Windows ZIP’i](https://github.com/szrurer/EsoTrMax/releases/download/v2.0.0-preview.4/EsoTrMax-2.0.0-preview.4-Windows.zip) · [Kararlı sürüm 1.0.0](https://github.com/szrurer/EsoTrMax/releases/tag/v1.0.0)
 
 ## Çeviride neler değişti?
 
-Ana görevde Sai Sahan’ın Azap Salonları’ndaki tutsaklığı, Kılıçlar Vadisi’nde Kasura’yla buluşma, Sancre Tor ve son fedakârlık sahnelerine öncelik verdik. Oyuncunun sorularını ve karakterlerin yanıtlarını birlikte düzenledik. Örneğin Sai’nin eski çevirideki “Asla vasiyetimi kırmadı” sözü artık “İrademi kıramadı ama içimde… bir şey kırdı.”
+Önizleme 4’te İngilizce kalan 15 oyuncu repliğini Türkçeye çevirdik ve 73 Türkçe kaydı düzelttik. Lyris’in ailesini anlattığı konuşma, Varen’in Ejder Ateşlerini yakma girişimi, Beş Yoldaş’ın yeniden bir araya gelişi ve son fedakârlık sahnesi bu düzenlemenin odağında. Örneğin Sai’nin ayin öncesi duası artık “Stendarr hepimizi korusun.”
 
-Bu turda 174 ek oyun kaydı çevrildi veya elden geçirildi. Paket, 1.079.358 kayıtta EsoTR 1.0.7’den gelen metni, 767 kayıtta EsoTrMax düzenlemesini kullanır. Birden fazla görev aşamasında kullanılan aynı diyalog ayrı kayıtlarda bulunabilir. İngilizce kaynaktan gelen 114.182 kayda özel adlar ve teknik etiketler de dahildir. Oyun ve giriş arayüzlerinde EsoTR’den 15.906 satır ve editör sözlüğünden 1.070 satır kullanılır. Test için kullanılan İngilizce veri API 101051 dönemine aittir.
+Paket, 1.079.285 oyun kaydında EsoTR 1.0.7’den gelen metni, 855 kayıtta EsoTrMax düzenlemesini kullanır. İngilizce kaynaktan gelen 114.167 kayda özel adlar ve teknik etiketler de dahildir. Oyun ve giriş arayüzlerinde EsoTR’den 15.906 satır ve editör sözlüğünden 1.070 satır kullanılır. Test için kullanılan İngilizce veri API 101051 dönemine aittir.
 
 ## Kurulum ve yükseltme
 
-İki ZIP de Önizleme 3’ün tüm çevirilerini ve oyun içi ayarlarını içerir. Birini seçmen yeterli. 1.0.0’dan yükseltiyorsan ve grafik profilin etkinse oyunu kapatmadan önce eski sürümde profili **Kapalı** konumuna getir.
+İki ZIP de Önizleme 4’ün tüm çevirilerini ve oyun içi ayarlarını içerir. Birini seçmen yeterli. 1.0.0’dan yükseltiyorsan ve grafik profilin etkinse oyunu kapatmadan önce eski sürümde profili **Kapalı** konumuna getir.
 
 ### Elle kurulum
 
