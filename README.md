@@ -2,7 +2,7 @@
 
 The Elder Scrolls Online’ın Windows sürümünde Türkçe görev diyalogları, oyun içi grafik profilleri ve FPS karşılaştırması.
 
-**[2.0.0 Önizleme 3 · Tek parça Windows ZIP’ini indir](https://github.com/szrurer/EsoTrMax/releases/download/v2.0.0-preview.3/EsoTrMax-2.0.0-preview.3-Windows.zip)** · [Kararlı sürüm 1.0.0](https://github.com/szrurer/EsoTrMax/releases/tag/v1.0.0)
+**[Elle kurulum ZIP’ini indir](https://github.com/szrurer/EsoTrMax/releases/download/v2.0.0-preview.3/EsoTrMax-2.0.0-preview.3-Manual.zip)** · [Kuruculu Windows ZIP’i](https://github.com/szrurer/EsoTrMax/releases/download/v2.0.0-preview.3/EsoTrMax-2.0.0-preview.3-Windows.zip) · [Kararlı sürüm 1.0.0](https://github.com/szrurer/EsoTrMax/releases/tag/v1.0.0)
 
 ## Çeviride neler değişti?
 
@@ -12,15 +12,24 @@ Bu turda 174 ek oyun kaydı çevrildi veya elden geçirildi. Paket, 1.079.358 ka
 
 ## Kurulum ve yükseltme
 
-Görev, diyalog ve arayüz çevirileri ZIP’in içindedir. Temiz bir ESO kurulumunda aynı paketi doğrudan kullanabilirsin. Kurucu Windows üzerinde **Node.js 20 veya üzeriyle** çalışır. [Node.js](https://nodejs.org/en/download)
+İki ZIP de Önizleme 3’ün tüm çevirilerini ve oyun içi ayarlarını içerir. Birini seçmen yeterli. 1.0.0’dan yükseltiyorsan ve grafik profilin etkinse oyunu kapatmadan önce eski sürümde profili **Kapalı** konumuna getir.
 
-1. Yukarıdaki **Tek parça Windows ZIP’ini indir** bağlantısını aç. GitHub sürüm sayfasındaysan **Assets** altında **EsoTrMax-2.0.0-preview.3-Windows.zip** dosyasını seç.
+### Elle kurulum
+
+1. Oyunu kapat ve **Elle kurulum ZIP’ini** indir. Bu yöntem için Node.js, Install.cmd veya ayrı bir EsoTR indirmesi gerekmez.
+2. Dosya Gezgini’nde **Belgeler → Elder Scrolls Online → live → AddOns** klasörünü aç. Belgeler’in OneDrive’daysa aynı yolu OneDrive içinden aç. `live` altında `AddOns` yoksa oluştur.
+3. Daha önce bir yama kurduysan güncellemeden önce mevcut `EsoTrMax`, `EsoUI` ve `gamedata` klasörlerinin bir kopyasını `AddOns` dışında sakla. ZIP’in içindeki bu üç klasörü doğrudan **AddOns** içine kopyala. Windows sorarsa klasörleri birleştir ve aynı adlı dosyaları değiştir. Son konumu `live/AddOns/EsoTrMax/EsoTrMax.addon` yolundan kontrol edebilirsin.
+4. Oyunu aç. Karakter seçimindeki **Eklentiler** menüsünde **EsoTrMax** etkin olsun. Eski **EsoTR** de etkinse işaretini kaldır. Karakterine girdikten sonra Türkçe için **/tr**, ayarlar için **/esomax** yaz.
+
+### Windows kurucusuyla kurulum
+
+Otomatik yedekleme ve geri alma için kuruculu ZIP’i kullanabilirsin. Bu yöntem Windows üzerinde **Node.js 20 veya üzeriyle** çalışır. [Node.js](https://nodejs.org/en/download)
+
+1. Yukarıdaki **Kuruculu Windows ZIP’i** bağlantısını aç.
 2. Oyunu kapat. ZIP’in tamamını bir klasöre çıkar.
 3. Çıkardığın **EsoTrMax** klasöründe **Install.cmd** dosyasını aç ve **K** tuşuna bas. Kurucu paket dosyalarını SHA-256 ile doğrular ve değiştireceği dosyaların yedeğini alır.
 4. Karakter seçiminde **Eklentiler → EsoTrMax** seçili olsun. Eski **EsoTR** eklentisi de listede etkin görünüyorsa işaretini kaldır. Karakterine girdikten sonra sohbetten **/tr** ile Türkçeye geç.
 5. **Esc → Ayarlar → EsoTrMax** yoluyla veya sohbetten **/esomax** yazarak ayarları aç. 2.0’ın menüsü oyunun kendi arayüzünü kullanır.
-
-Etkin bir 1.0.0 grafik profilin varsa yükseltmeden önce eski sürümün ayarlarından profili **Kapalı** konumuna getir. 2.0’da grafik tercihlerini yeniden seçebilirsin.
 
 ### Farklı bir oyun belgeleri klasörü kullanıyorsan
 
@@ -36,11 +45,14 @@ node .\Tools\install.mjs install "D:\ESO\live"
 - **Grafik profili.** **1080p** ve **1440p** profilleri yansıma kalitesi ve alan derinliğini ayarlar. Ekran çözünürlüğünü oyun ayarlarından seçebilirsin. **Kapalı** önceki grafik değerlerini geri getirir.
 - **FPS sınırı.** Ayar panelindeki FPS alanına örneğin **144** yaz ve **FPS kaydet** düğmesine bas. Bu değer oyun ön plandayken kullanılacak üst sınırdır.
 - **FPS karşılaştırması.** Düğmeye basıp menüden çık. Yaklaşık 36 saniye aynı sahnede aynı yöne bak. Araç iki grafik profilini sırayla ölçer, ortalamaları ve farkı gösterir, ardından ilk ayarları geri yükler. Oyunun çözünürlüğü ölçüm boyunca aynı kalır.
-- **Masaüstü ayarları.** Oyun kapalıyken **Graphics.cmd** ile masaüstü grafik profilini ve FPS sınırını yönetebilirsin.
+- **Masaüstü ayarları.** Kuruculu ZIP’teki **Graphics.cmd** ile oyun kapalıyken masaüstü grafik profilini ve FPS sınırını yönetebilirsin.
 
 ## Geri alma
 
-Grafik ayarlarını da sıfırlamak istiyorsan önce oyun içi profili **Kapalı** konumuna getir. İngilizce kuruluma döneceksen oyunda **/en** kullan. Ardından oyunu kapatıp **Install.cmd → G** seç. Dosyalar `live/EsoTrMax-Backups` altındaki son kurulum yedeğinden geri yüklenir.
+Grafik ayarlarını da sıfırlamak istiyorsan önce oyun içi profili **Kapalı** konumuna getir. İngilizce kuruluma döneceksen oyunda **/en** kullan. Ardından oyunu kapat.
+
+- **Elle kurduysan** ZIP’teki sekiz dosyayı aynı yolları izleyerek AddOns içinden kaldır. Daha önce yedeklediğin dosyaları yerlerine kopyala. Paylaşılan `EsoUI` ve `gamedata` klasörlerindeki diğer dosyaları koru.
+- **Kurucuyu kullandıysan** **Install.cmd → G** seç. Dosyalar `live/EsoTrMax-Backups` altındaki son kurulum yedeğinden geri yüklenir.
 
 ## Geliştiriciler için yeniden derleme
 
