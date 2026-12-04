@@ -2,7 +2,7 @@
 
 The Elder Scrolls Online’ın Windows sürümünde Türkçe görev diyalogları, oyun içi grafik profilleri ve FPS karşılaştırması.
 
-**[2.0.0 Önizleme 2 · Windows ZIP’ini indir](https://github.com/szrurer/EsoTrMax/releases/download/v2.0.0-preview.2/EsoTrMax-2.0.0-preview.2-Windows.zip)** · [Kararlı sürüm 1.0.0](https://github.com/szrurer/EsoTrMax/releases/tag/v1.0.0)
+**[2.0.0 Önizleme 3 · Tek parça Windows ZIP’ini indir](https://github.com/szrurer/EsoTrMax/releases/download/v2.0.0-preview.3/EsoTrMax-2.0.0-preview.3-Windows.zip)** · [Kararlı sürüm 1.0.0](https://github.com/szrurer/EsoTrMax/releases/tag/v1.0.0)
 
 ## Çeviride neler değişti?
 
@@ -12,20 +12,22 @@ Bu turda 174 ek oyun kaydı çevrildi veya elden geçirildi. Paket, 1.079.358 ka
 
 ## Kurulum ve yükseltme
 
-1. Oyunu kapat. Windows bilgisayarına **Node.js 20 veya üzerini** kur. [Node.js](https://nodejs.org/en/download)
-2. **EsoTR 1.0.7** temel çevirisi gerekir. Yeni kurulumda önce bu sürümü kur. EsoTrMax 1.0.0 kullanıyorsan önizleme kurucusu önceki kurulum yedeklerinde özgün dil dosyalarını da arar. [EsoTR indirme sayfası](https://www.esoui.com/downloads/info4417-Trkeeviri-ESOTR.html)
-3. Yukarıdaki **Windows ZIP’ini** bir klasöre çıkar. **Install.cmd** dosyasını aç ve **K** tuşuna bas. Kurucu dil dosyalarını bilgisayarında oluşturur, sonuçlarını SHA-256 ile doğrular ve değiştireceği dosyaların yedeğini alır.
+Görev, diyalog ve arayüz çevirileri ZIP’in içindedir. Temiz bir ESO kurulumunda aynı paketi doğrudan kullanabilirsin. Kurucu Windows üzerinde **Node.js 20 veya üzeriyle** çalışır. [Node.js](https://nodejs.org/en/download)
+
+1. Yukarıdaki **Tek parça Windows ZIP’ini indir** bağlantısını aç. GitHub sürüm sayfasındaysan **Assets** altında **EsoTrMax-2.0.0-preview.3-Windows.zip** dosyasını seç.
+2. Oyunu kapat. ZIP’in tamamını bir klasöre çıkar.
+3. Çıkardığın **EsoTrMax** klasöründe **Install.cmd** dosyasını aç ve **K** tuşuna bas. Kurucu paket dosyalarını SHA-256 ile doğrular ve değiştireceği dosyaların yedeğini alır.
 4. Karakter seçiminde **Eklentiler → EsoTrMax** seçili olsun. Eski **EsoTR** eklentisi de listede etkin görünüyorsa işaretini kaldır. Karakterine girdikten sonra sohbetten **/tr** ile Türkçeye geç.
 5. **Esc → Ayarlar → EsoTrMax** yoluyla veya sohbetten **/esomax** yazarak ayarları aç. 2.0’ın menüsü oyunun kendi arayüzünü kullanır.
 
 Etkin bir 1.0.0 grafik profilin varsa yükseltmeden önce eski sürümün ayarlarından profili **Kapalı** konumuna getir. 2.0’da grafik tercihlerini yeniden seçebilirsin.
 
-### Temel dosya bulunamazsa
+### Farklı bir oyun belgeleri klasörü kullanıyorsan
 
-Özgün EsoTR 1.0.7 paketini ayrı bir klasöre çıkar. Aşağıdaki komutta son klasör doğrudan `gamedata` ve `EsoUI` klasörlerini içermeli. Ortadaki yolu kendi oyun belgelerindeki `live` klasörüne göre düzenle. Belgeler klasörün OneDrive’a taşınmışsa **Install.cmd** bunu Windows’tan öğrenir.
+Belgeler klasörün OneDrive’a taşınmışsa **Install.cmd** yolu Windows’tan alır. Özel bir konum seçmek için ZIP’i çıkardığın paket klasöründe aşağıdaki komutu kendi `live` yolunla çalıştır.
 
 ```powershell
-node .\Tools\install.mjs install "D:\ESO\live" "D:\Inputs\EsoTR-1.0.7\AddOns"
+node .\Tools\install.mjs install "D:\ESO\live"
 ```
 
 ## Oyun içinde kullanım
@@ -40,7 +42,7 @@ node .\Tools\install.mjs install "D:\ESO\live" "D:\Inputs\EsoTR-1.0.7\AddOns"
 
 Grafik ayarlarını da sıfırlamak istiyorsan önce oyun içi profili **Kapalı** konumuna getir. İngilizce kuruluma döneceksen oyunda **/en** kullan. Ardından oyunu kapatıp **Install.cmd → G** seç. Dosyalar `live/EsoTrMax-Backups` altındaki son kurulum yedeğinden geri yüklenir.
 
-## Çevirileri düzenleme
+## Geliştiriciler için yeniden derleme
 
 Görev ve diyalog düzenlemeleri **Source/story.json**, arayüz düzenlemeleri **Source/interface.json** içindedir. İngilizce kaynaklar ve özgün EsoTR 1.0.7 yerelde mevcutsa aşağıdaki komutlar dil dosyalarını ve kurucunun kullandığı fark verisini yeniden üretir.
 

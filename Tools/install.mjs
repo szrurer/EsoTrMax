@@ -69,14 +69,15 @@ function buildLanguage(name, before, expected, recipe) {
   return rebuildUI(base,scope,recipe.ui[scope]);
 }
 function install() {
-  const legacy=json('legacy-hashes.json'), recipe=json('overlay.json');
+  const legacy=json('legacy-hashes.json');
   const rows=[];
   for (const name of paths) {
     const before=read(path.join(live,name));
     if (digest(before)===catalog[name]) continue;
     if (name.endsWith('/DesktopProfile.lua') && before?.toString('utf8').startsWith('-- EsoTrMax desktop graphics profile\n')) continue;
     const expected=legacy[name.slice('AddOns/'.length)];
-    const after=expected?buildLanguage(name,before,expected,recipe):read(path.join(root,name));
+    const bundled=read(path.join(root,name));
+    const after=bundled ?? (expected ? buildLanguage(name,before,expected,json('overlay.json')) : null);
     if (!after || digest(after)!==catalog[name]) throw Error('Paket dosyası doğrulanamadı: '+name);
     rows.push({name,before,after});
   }
@@ -106,7 +107,8 @@ function restore() {
   console.log('Kurulum öncesindeki dosyalar geri yüklendi.');
 }
 try {
-  if (!['install','restore'].includes(action) || !location || !fs.existsSync(path.join(live,'AddOns'))) throw Error('Usage: node Tools/install.mjs install|restore "<live folder>"');
+  const gameFolder=fs.existsSync(path.join(live,'AddOns')) || fs.existsSync(path.join(live,'UserSettings.txt'));
+  if (!['install','restore'].includes(action) || !location || !gameFolder) throw Error('ESO belgelerindeki live klasörünü seçin.');
   if (process.platform==='win32' && execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command','[bool](Get-Process -Name eso,eso64 -ErrorAction SilentlyContinue)'],{encoding:'utf8'}).trim()!=='False') throw Error('Önce oyunu kapatın.');
   if (action==='install') install(); else restore();
 } catch(e) { console.error(e.message); process.exitCode=1; }
